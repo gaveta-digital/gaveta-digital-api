@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { authService } from '../services/authService';
 import { setTokenProvider } from '../services/api';
@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [usuario, setUsuario] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const usuarioRef = useRef(null);
 
   useEffect(() => {
     setTokenProvider(() => token);
@@ -26,12 +27,14 @@ export function AuthProvider({ children }) {
         if (tokenSalvo && usuarioSalvo) {
           const usuarioParseado = JSON.parse(usuarioSalvo);
           setTokenProvider(() => tokenSalvo);
+          usuarioRef.current = usuarioParseado;
           setToken(tokenSalvo);
           setUsuario(usuarioParseado);
         }
       } catch {
         // Sessão ilegível ou corrompida: o usuário entra de novo.
         setTokenProvider(() => null);
+        usuarioRef.current = null;
         await Promise.all([
           SecureStore.deleteItemAsync(TOKEN_KEY),
           SecureStore.deleteItemAsync(USER_KEY),
@@ -53,6 +56,7 @@ export function AuthProvider({ children }) {
       SecureStore.setItemAsync(USER_KEY, JSON.stringify(dados.usuario)),
     ]);
     setTokenProvider(() => dados.token);
+    usuarioRef.current = dados.usuario;
     setToken(dados.token);
     setUsuario(dados.usuario);
   }, []);
@@ -79,15 +83,24 @@ export function AuthProvider({ children }) {
     }
   }, [entrar]);
 
+  const atualizarUsuario = useCallback(async (dadosUsuario) => {
+    if (!dadosUsuario || typeof dadosUsuario !== 'object') return;
+    const proximoUsuario = { ...(usuarioRef.current || {}), ...dadosUsuario };
+    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(proximoUsuario));
+    usuarioRef.current = proximoUsuario;
+    setUsuario(proximoUsuario);
+  }, []);
+
   const sair = useCallback(async () => {
     setTokenProvider(() => null);
+    usuarioRef.current = null;
     await Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), SecureStore.deleteItemAsync(USER_KEY)]);
     setToken(null); setUsuario(null);
   }, []);
 
   const valor = useMemo(
-    () => ({ token, usuario, carregando, entrar, cadastrarEEntrar, sair }),
-    [token, usuario, carregando, entrar, cadastrarEEntrar, sair],
+    () => ({ token, usuario, carregando, entrar, cadastrarEEntrar, atualizarUsuario, sair }),
+    [token, usuario, carregando, entrar, cadastrarEEntrar, atualizarUsuario, sair],
   );
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }
