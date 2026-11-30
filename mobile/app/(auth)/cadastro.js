@@ -17,7 +17,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { cores, raios, sombras } from '../../src/theme';
 import { fontes } from '../../src/theme/fontes';
 import { tratarErroCadastro } from '../../src/utils/erros';
-import { validarCamposCadastro } from '../../src/utils/validacoes';
+import { mascararNomeCompleto, validarCamposCadastro } from '../../src/utils/validacoes';
 
 export default function Cadastro() {
   const { cadastrarEEntrar } = useAuth();
@@ -35,6 +35,8 @@ export default function Cadastro() {
   const [errosCampos, setErrosCampos] = useState({});
   const [erroGeral, setErroGeral] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
 
   const alterar = (campo) => (valor) => {
     setDados((atual) => ({ ...atual, [campo]: valor }));
@@ -170,9 +172,11 @@ export default function Cadastro() {
             label="Nome completo"
             placeholder="Seu nome completo"
             value={dados.nome}
-            onChangeText={alterar('nome')}
+            onChangeText={(valor) => alterar('nome')(mascararNomeCompleto(valor))}
             erro={errosCampos.nome}
             autoCapitalize="words"
+            autoCorrect={false}
+            maxLength={100}
             autoComplete="name"
             textContentType="name"
             returnKeyType="next"
@@ -204,7 +208,10 @@ export default function Cadastro() {
             value={dados.senha}
             onChangeText={alterar('senha')}
             erro={errosCampos.senha}
-            secureTextEntry
+            iconeDireita={mostrarSenha ? 'eye-off-outline' : 'eye-outline'}
+            onPressIconeDireita={() => setMostrarSenha((atual) => !atual)}
+            labelIconeDireita={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+            secureTextEntry={!mostrarSenha}
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
@@ -221,7 +228,10 @@ export default function Cadastro() {
             value={dados.confirmarSenha}
             onChangeText={alterar('confirmarSenha')}
             erro={errosCampos.confirmarSenha}
-            secureTextEntry
+            iconeDireita={mostrarConfirmarSenha ? 'eye-off-outline' : 'eye-outline'}
+            onPressIconeDireita={() => setMostrarConfirmarSenha((atual) => !atual)}
+            labelIconeDireita={mostrarConfirmarSenha ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+            secureTextEntry={!mostrarConfirmarSenha}
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
