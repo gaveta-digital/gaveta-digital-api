@@ -2,6 +2,7 @@ import { Stack, router, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { useEffect, useRef } from 'react';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
+import { AvisoProvider } from '../src/context/AvisoContext';
 import { setLogoutHandler } from '../src/services/api';
 import { FONTES_PARA_CARREGAR } from '../src/theme/fontes';
 
@@ -49,7 +50,9 @@ export default function Layout() {
 
   return (
     <AuthProvider>
-      <Navigation />
+      <AvisoProvider>
+        <Navigation />
+      </AvisoProvider>
     </AuthProvider>
   );
 }

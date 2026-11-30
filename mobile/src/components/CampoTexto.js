@@ -5,13 +5,24 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { cores, raios } from '../theme';
+import { cores } from '../theme';
 import { fontes } from '../theme/fontes';
+import { estiloDaCaixaDoCampo, MensagemDoCampo, RotuloCampo } from './CampoBase';
 
+// Campo de texto do app.
+// - `erro`: mensagem vermelha embaixo e borda vermelha.
+// - `destaque` + `dica`: pede para a pessoa completar o campo (borda e fundo em
+//   ciano, dica embaixo), por exemplo o que a IA não leu.
+// - `prefixo`: texto fixo antes do que se digita (o "R$" do valor).
+// - `multilinha`: caixa alta para textos longos (observações).
 export function CampoTexto({
   label,
   erro,
+  dica,
   destacarErro = false,
+  destaque = false,
+  multilinha = false,
+  prefixo,
   iconeEsquerda,
   iconeDireita,
   onPressIconeDireita,
@@ -20,56 +31,42 @@ export function CampoTexto({
   style,
   ...props
 }) {
-  const corBorda = erro
-    ? cores.perigo
-    : destacarErro
-      ? cores.erroBordaCampo
-      : cores.borda;
-
   return (
     <View style={[{ marginBottom: 16 }, estiloContainer]}>
-      {label ? (
-        <Text
-          style={{
-            fontFamily: fontes.textoForte,
-            fontSize: 11,
-            lineHeight: 16.5,
-            letterSpacing: 0.8,
-            textTransform: 'uppercase',
-            color: cores.textoSecundario,
-            marginBottom: 7,
-          }}
-        >
-          {label}
-        </Text>
-      ) : null}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          minHeight: 52,
-          backgroundColor: cores.campoFundo,
-          borderWidth: 1,
-          borderColor: corBorda,
-          borderRadius: raios.campo,
-          paddingHorizontal: 16,
-        }}
-      >
+      <RotuloCampo texto={label} />
+      <View style={estiloDaCaixaDoCampo({ erro, destacarErro, destaque, multilinha })}>
         {iconeEsquerda ? (
           <Ionicons name={iconeEsquerda} size={18} color={cores.textoSecundario} />
         ) : null}
+        {prefixo ? (
+          <Text
+            style={{
+              fontFamily: fontes.numero,
+              fontSize: 14,
+              lineHeight: 21,
+              color: cores.primaria,
+              alignSelf: 'center',
+              marginRight: -2,
+            }}
+          >
+            {prefixo}
+          </Text>
+        ) : null}
         <TextInput
           placeholderTextColor={cores.textoPlaceholder}
+          accessibilityLabel={label}
+          multiline={multilinha || undefined}
+          textAlignVertical={multilinha ? 'top' : undefined}
           {...props}
           style={[
             {
               flex: 1,
-              paddingVertical: 14,
+              paddingVertical: multilinha ? 13 : 14,
               fontFamily: fontes.texto,
               fontSize: 15,
               color: cores.textoPrincipal,
             },
+            multilinha ? { minHeight: 100 } : null,
             style,
           ]}
         />
@@ -84,38 +81,7 @@ export function CampoTexto({
           </Pressable>
         ) : null}
       </View>
-      {erro ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            gap: 5,
-            marginTop: 6,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: fontes.textoNegrito,
-              fontSize: 12.5,
-              lineHeight: 18.75,
-              color: cores.perigo,
-            }}
-          >
-            •
-          </Text>
-          <Text
-            style={{
-              flex: 1,
-              fontFamily: fontes.textoNegrito,
-              fontSize: 12.5,
-              lineHeight: 18.75,
-              color: cores.perigo,
-            }}
-          >
-            {erro}
-          </Text>
-        </View>
-      ) : null}
+      <MensagemDoCampo erro={erro} dica={dica} />
     </View>
   );
 }

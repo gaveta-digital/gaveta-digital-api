@@ -6,9 +6,20 @@ import {
 import { cores, raios, sombras } from '../theme';
 import { fontes } from '../theme/fontes';
 
+// `perigoContorno` é o "Descartar" do Figma: fundo branco, borda rosa e texto vermelho,
+// sem sombra.
 const VARIANTES = {
-  primario: { fundo: cores.primaria, sombra: sombras.botaoPrimario },
-  sucesso: { fundo: cores.sucesso, sombra: sombras.botaoSucesso },
+  primario: { fundo: cores.primaria, texto: '#FFFFFF', sombra: sombras.botaoPrimario },
+  sucesso: { fundo: cores.sucesso, texto: '#FFFFFF', sombra: sombras.botaoSucesso },
+  perigoContorno: {
+    fundo: cores.cartao,
+    texto: cores.perigo,
+    borda: cores.perigoBorda,
+    fonte: fontes.subtitulo,
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
 };
 
 export function Botao({
@@ -27,6 +38,7 @@ export function Botao({
       onPress={onPress}
       disabled={estaDesabilitado}
       accessibilityRole="button"
+      accessibilityLabel={titulo}
       accessibilityState={{ disabled: estaDesabilitado, busy: carregando }}
       style={({ pressed }) => [
         {
@@ -39,20 +51,21 @@ export function Botao({
           justifyContent: 'center',
           marginTop: 12,
           opacity: estaDesabilitado ? 0.6 : pressed ? 0.9 : 1,
+          ...(visual.borda ? { borderWidth: 1, borderColor: visual.borda } : null),
           ...visual.sombra,
         },
         estilo,
       ]}
     >
       {carregando ? (
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={visual.texto} />
       ) : (
         <Text
           style={{
-            color: '#FFFFFF',
-            fontFamily: fontes.titulo,
-            fontSize: 17,
-            lineHeight: 25.5,
+            color: visual.texto,
+            fontFamily: visual.fonte || fontes.titulo,
+            fontSize: visual.tamanho || 17,
+            lineHeight: visual.linha || 25.5,
           }}
         >
           {titulo}

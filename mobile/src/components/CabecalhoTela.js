@@ -36,7 +36,8 @@ function BotaoVoltar({ onPress }) {
 // variante (cada uma segue um frame do Figma):
 //   'empilhado' (Resumo do mês): botão de voltar, título abaixo e `children`
 //               (ex.: o seletor de mês) na sequência;
-//   'linha'     (Detalhe do comprovante): botão de voltar e título lado a lado;
+//   'linha'     (Detalhe do comprovante e Revisão do Recibo): botão de voltar e título
+//               lado a lado, com `subtitulo` opcional embaixo do título;
 //   'simples'   (Categorias, Lista): sem botão de voltar, com `subtitulo` e
 //               `acao` (ex.: "+ Nova categoria") à direita.
 export function CabecalhoTela({
@@ -60,12 +61,21 @@ export function CabecalhoTela({
       <View style={{ ...base, paddingBottom: 22 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <BotaoVoltar onPress={onVoltar} />
-          <Text
-            accessibilityRole="header"
-            style={{ fontFamily: fontes.titulo, fontSize: 20, lineHeight: 30, color: '#FFFFFF', flexShrink: 1 }}
-          >
-            {titulo}
-          </Text>
+          <View style={{ flexShrink: 1 }}>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: fontes.titulo, fontSize: 20, lineHeight: 30, color: '#FFFFFF' }}
+            >
+              {titulo}
+            </Text>
+            {subtitulo ? (
+              <Text
+                style={{ fontFamily: fontes.texto, fontSize: 13, lineHeight: 19.5, color: cores.textoSobrePrimaria }}
+              >
+                {subtitulo}
+              </Text>
+            ) : null}
+          </View>
         </View>
         {children}
       </View>
