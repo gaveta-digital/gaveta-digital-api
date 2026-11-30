@@ -36,7 +36,8 @@
     "react-native-svg": "15.16.0"
   },
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "globalSetup": "./jest.global-setup.js"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",
