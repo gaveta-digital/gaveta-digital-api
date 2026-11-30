@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { cores } from '../../src/theme';
-import { fontes } from '../../src/theme/fontes';
+import { BarraAbas } from '../../src/components/BarraAbas';
 
 // Ícones e rótulos da barra de baixo, como no Figma (Comprovantes, Categorias, Perfil).
 function icone(nome) {
@@ -12,13 +11,7 @@ function icone(nome) {
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: cores.primaria,
-        tabBarInactiveTintColor: cores.textoSecundario,
-        tabBarLabelStyle: { fontFamily: fontes.medio, fontSize: 12 },
-      }}
-    >
+    <Tabs tabBar={(props) => <BarraAbas {...props} />}>
       <Tabs.Screen name="index" options={{ title: 'Comprovantes', tabBarIcon: icone('document-text-outline') }} />
       {/* A tela de Categorias tem o próprio cabeçalho azul (CabecalhoTela): sem a barra de título padrão por cima. */}
       <Tabs.Screen
