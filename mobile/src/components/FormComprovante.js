@@ -83,7 +83,6 @@ export function FormComprovante({
               dica={destacar.valor ? DICA_CURTA : undefined}
               placeholder="0,00"
               keyboardType="decimal-pad"
-              maxLength={10}
               editable={!desabilitado}
               style={{ fontFamily: fontes.numero, fontSize: 16, color: cores.primaria }}
             />

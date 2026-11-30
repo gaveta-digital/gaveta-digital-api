@@ -83,20 +83,25 @@ describe('FormComprovante', () => {
       expect(ultimoEstado.form.alteracoes).toEqual({ estabelecimento: 'Padaria Central' });
     });
 
-    test('o valor passa pela máscara: só números e vírgula, 2 casas', async () => {
+    test('o valor passa pela máscara: só números e vírgula, 2 casas, milhar com ponto', async () => {
       await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), 'R$ 1.234,5678abc');
 
-      expect(ultimoEstado.form.valores.valor).toBe('1234,56');
-      expect(screen.getByDisplayValue('1234,56')).toBeTruthy();
+      expect(ultimoEstado.form.valores.valor).toBe('1.234,56');
+      expect(screen.getByDisplayValue('1.234,56')).toBeTruthy();
     });
 
-    test('o valor usa o teclado numérico com decimais e tem limite de tamanho', async () => {
+    test('digitar o ponto de milhar não atrapalha: 1.200 fica 1.200', async () => {
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '1.200');
+
+      expect(screen.getByDisplayValue('1.200')).toBeTruthy();
+    });
+
+    test('o valor usa o teclado numérico com decimais, sem corte de tamanho', async () => {
       const campo = screen.getByLabelText('Valor (R$)');
 
       expect(campo.props.keyboardType).toBe('decimal-pad');
-      expect(campo.props.maxLength).toBe(10);
-      // o maior valor possível cabe no limite do campo
-      expect(mascararValor('9999999,99')).toHaveLength(10);
+      expect(campo.props.maxLength).toBeUndefined();
+      expect(mascararValor('9999999,99')).toBe('9.999.999,99');
     });
 
     test('limites de digitação: estabelecimento 150 e observações 500 caracteres', async () => {

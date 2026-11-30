@@ -88,13 +88,20 @@ describe('datas com o aparelho em um fuso bem diferente de UTC (os testes rodam 
   });
 });
 
-describe('mascararValor', () => {
+describe('mascararValor (vírgula decimal; ponto é separador de milhar, formatado sozinho)', () => {
   test.each([
     ['', ''],
+    ['1', '1'],
     ['134', '134'],
+    ['1200', '1.200'],
+    ['1.200', '1.200'],
     ['134,9', '134,9'],
     ['134,90', '134,90'],
     ['134,905', '134,90'],
+    ['1000,20', '1.000,20'],
+    ['1.000,20', '1.000,20'],
+    ['1.234,56', '1.234,56'],
+    ['1.234.567,89', '1.234.567,89'],
     ['abc12x', '12'],
     ['R$ 150,50', '150,50'],
     ['-10', '10'],
@@ -104,18 +111,10 @@ describe('mascararValor', () => {
     ['10,', '10,'],
     ['10,,5', '10,5'],
     ['1,2,3', '1,23'],
-    // ponto como separador decimal (teclado em inglês)
-    ['10.5', '10,5'],
-    ['10.50', '10,50'],
-    ['10.', '10,'],
-    // pontos de milhar
-    ['1.234', '1234'],
-    ['1.234,56', '1234,56'],
-    ['1.234.567,89', '1234567,89'],
-    ['12.345.678', '12345678'.slice(0, 7)],
-    // limite de 7 dígitos antes da vírgula
-    ['12345678', '1234567'],
-    ['9999999,99', '9999999,99'],
+    ['10.', '10'],
+    ['12345678', '1.234.567'],
+    ['9999999,99', '9.999.999,99'],
+    ['9.999.999,99', '9.999.999,99'],
   ])('%j vira %j', (entrada, esperado) => {
     expect(mascararValor(entrada)).toBe(esperado);
   });
@@ -124,8 +123,25 @@ describe('mascararValor', () => {
     expect(mascararValor(valor)).toBe('');
   });
 
+  test('digitar tecla a tecla, incluindo o ponto de milhar, chega em 1.200', () => {
+    let campo = '';
+    ['1', '.', '2', '0', '0'].forEach((tecla) => {
+      campo = mascararValor(campo + tecla);
+    });
+    expect(campo).toBe('1.200');
+  });
+
+  test('um valor grande fica visível inteiro (não é cortado no meio)', () => {
+    expect(mascararValor('1000,20')).toBe('1.000,20');
+    expect(mascararValor('12345,6')).toBe('12.345,6');
+  });
+
+  test('depois das duas casas decimais, não entra mais nada', () => {
+    expect(mascararValor('1.000,20200')).toBe('1.000,20');
+  });
+
   test('é estável: aplicar a máscara de novo não muda o resultado', () => {
-    ['1.234,56', '10.5', ',5', '12345678', 'R$ 9.999.999,99', '0007,1'].forEach((entrada) => {
+    ['1.234,56', '1200', ',5', '12345678', 'R$ 9.999.999,99', '0007,1', '1.000,2'].forEach((entrada) => {
       const uma = mascararValor(entrada);
       expect(mascararValor(uma)).toBe(uma);
     });
@@ -140,7 +156,8 @@ describe('valorParaTexto', () => {
     [10, '10,00'],
     ['42.5', '42,50'],
     [0.05, '0,05'],
-    [9999999.99, '9999999,99'],
+    [9999999.99, '9.999.999,99'],
+    [1234.5, '1.234,50'],
     [null, ''],
     [undefined, ''],
     ['', ''],
@@ -163,11 +180,17 @@ describe('textoParaValor', () => {
     expect(textoParaValor(texto)).toBe(esperado);
   });
 
+  test('pontos de milhar são ignorados', () => {
+    expect(textoParaValor('1.200')).toBe(1200);
+    expect(textoParaValor('1.234,56')).toBe(1234.56);
+    expect(textoParaValor('1.000.000,5')).toBe(1000000.5);
+  });
+
   test.each([[''], ['   '], [null], [undefined], [12]])('vazio ou sem texto (%p) vira null', (texto) => {
     expect(textoParaValor(texto)).toBeNull();
   });
 
-  test.each([['abc'], ['1,234'], ['1.5'], ['10,5,5'], ['-5'], ['R$ 5']])('fora do formato (%j) vira NaN', (texto) => {
+  test.each([['abc'], ['1,234'], ['10,5,5'], ['-5'], ['R$ 5']])('fora do formato (%j) vira NaN', (texto) => {
     expect(Number.isNaN(textoParaValor(texto))).toBe(true);
   });
 });

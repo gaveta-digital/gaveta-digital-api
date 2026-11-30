@@ -66,37 +66,31 @@ export function dateParaTexto(data) {
 
 // ---------------------------------------------------------------- valor
 
-// Máscara do campo Valor, aplicada enquanto a pessoa digita ou cola: só números e
-// uma vírgula, no máximo duas casas decimais e sete dígitos antes da vírgula (o
-// teto é 9.999.999,99). Aceita o ponto como separador decimal ("10.5" vira
-// "10,5") e trata pontos de milhar ("1.234,56" vira "1234,56"); sem vírgula,
-// "1.234" é lido como milhar, porque 3 casas decimais não existem.
+// Máscara do campo Valor, aplicada enquanto a pessoa digita ou cola. Regras:
+// - a vírgula é sempre a separadora decimal (no máximo 2 casas);
+// - o ponto é sempre separador de milhar: é tirado e reaplicado automaticamente
+//   ("1200" aparece como "1.200"), então digitar o ponto não atrapalha;
+// - até 7 dígitos antes da vírgula (teto de 9.999.999,99).
 export function mascararValor(entrada) {
   if (typeof entrada !== 'string') {
     return '';
   }
 
-  let texto = entrada.replace(/[^\d.,]/g, '');
-
-  if (texto.includes(',')) {
-    texto = texto.replace(/\./g, '');
-  } else if (texto.includes('.')) {
-    texto = /^\d+\.\d{0,2}$/.test(texto) ? texto.replace('.', ',') : texto.replace(/\./g, '');
-  }
-
+  const texto = entrada.replace(/[^\d.,]/g, '');
   const temVirgula = texto.includes(',');
   const [parteInteira, ...resto] = texto.split(',');
-  const decimais = resto.join('').slice(0, 2);
-  let inteiro = parteInteira.replace(/^0+(?=\d)/, '').slice(0, 7);
+  const inteiro = parteInteira.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 7);
+  const decimais = resto.join('').replace(/\D/g, '').slice(0, 2);
 
-  if (temVirgula && inteiro === '') {
-    inteiro = '0';
+  let inteiroFormatado = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (temVirgula && inteiroFormatado === '') {
+    inteiroFormatado = '0';
   }
 
-  return temVirgula ? `${inteiro},${decimais}` : inteiro;
+  return temVirgula ? `${inteiroFormatado},${decimais}` : inteiroFormatado;
 }
 
-// 134.9 -> "134,90". Vazio quando não há valor.
+// 134.9 -> "134,90" (com separador de milhar). Vazio quando não há valor.
 export function valorParaTexto(valor) {
   if (valor === null || valor === undefined || valor === '') {
     return '';
@@ -104,17 +98,18 @@ export function valorParaTexto(valor) {
 
   const numero = Number(valor);
 
-  return Number.isFinite(numero) ? numero.toFixed(2).replace('.', ',') : '';
+  return Number.isFinite(numero) ? mascararValor(numero.toFixed(2).replace('.', ',')) : '';
 }
 
-// "134,90" -> 134.9; "" -> null (valor não informado); texto fora do formato ->
-// NaN. Uma vírgula sobrando no fim ("10,") é ignorada.
+// "1.234,50" -> 1234.5; "" -> null (valor não informado); texto fora do formato ->
+// NaN. Os pontos são de milhar e são ignorados; uma vírgula sobrando no fim
+// ("10,") é ignorada.
 export function textoParaValor(texto) {
   if (typeof texto !== 'string') {
     return null;
   }
 
-  const limpo = texto.trim().replace(/,$/, '');
+  const limpo = texto.trim().replace(/\./g, '').replace(/,$/, '');
 
   if (limpo === '') {
     return null;
