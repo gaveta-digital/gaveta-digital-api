@@ -75,7 +75,8 @@ export default function Categorias() {
   const [categorias, setCategorias] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
-  const [erroConexao, setErroConexao] = useState(false);
+  // Texto da tela de erro (vazio = sem erro). Falha ao carregar e falha ao excluir têm textos diferentes.
+  const [erroConexao, setErroConexao] = useState('');
   // Aviso no topo da lista: { tipo: 'sucesso' | 'erro', texto }
   const [aviso, setAviso] = useState(null);
   const jaCarregouRef = useRef(false);
@@ -114,7 +115,7 @@ export default function Categorias() {
     } else if (modo === 'inicial') {
       setCarregando(true);
     }
-    setErroConexao(false);
+    setErroConexao('');
 
     try {
       const resposta = await categoriaService.listar();
@@ -122,7 +123,7 @@ export default function Categorias() {
       jaCarregouRef.current = true;
     } catch {
       // Falha ao carregar, em qualquer modo, mostra a mesma tela de erro com "Tentar novamente".
-      setErroConexao(true);
+      setErroConexao('Não foi possível carregar as categorias.');
     } finally {
       setCarregando(false);
       setAtualizando(false);
@@ -247,7 +248,7 @@ export default function Categorias() {
         setCategoriaBloqueada(categoria);
       } else if (!erro?.response) {
         // Sem conexão: mesma tela de erro padrão, com "Tentar novamente".
-        setErroConexao(true);
+        setErroConexao('Não foi possível excluir a categoria. Verifique sua conexão.');
       } else {
         // 404 ou 500: o aviso vermelho diz o que houve.
         setAviso({ tipo: 'erro', texto: mensagemDeErro(erro) });
@@ -286,7 +287,7 @@ export default function Categorias() {
           <Carregando />
         ) : erroConexao ? (
           <ErroConexao
-            mensagem="Não foi possível carregar as categorias."
+            mensagem={erroConexao}
             tentarNovamente={() => carregarCategorias()}
           />
         ) : (
