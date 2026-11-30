@@ -245,8 +245,11 @@ export default function Categorias() {
 
       if (exclusaoBloqueadaPorComprovantes(erro)) {
         setCategoriaBloqueada(categoria);
+      } else if (!erro?.response) {
+        // Sem conexão: mesma tela de erro padrão, com "Tentar novamente".
+        setErroConexao(true);
       } else {
-        // Sem conexão, 404 ou 500: o aviso vermelho diz o que houve.
+        // 404 ou 500: o aviso vermelho diz o que houve.
         setAviso({ tipo: 'erro', texto: mensagemDeErro(erro) });
       }
     } finally {
