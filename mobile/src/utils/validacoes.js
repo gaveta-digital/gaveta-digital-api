@@ -10,6 +10,16 @@ export function normalizarEmail(valor) {
   return typeof valor === 'string' ? valor.trim().toLowerCase() : valor;
 }
 
+// Nome igual ao atual, sem contar espaços nas pontas (maiúsculas e minúsculas contam).
+// Usado para não chamar a API nem avisar de "sucesso" quando nada mudou.
+export function mesmoNome(atual, novo) {
+  if (typeof atual !== 'string' || typeof novo !== 'string') {
+    return false;
+  }
+
+  return atual.trim() === novo.trim();
+}
+
 // Nome sem espaços nas pontas; os espaços internos são mantidos.
 export function normalizarNome(valor) {
   return typeof valor === 'string' ? valor.trim() : valor;

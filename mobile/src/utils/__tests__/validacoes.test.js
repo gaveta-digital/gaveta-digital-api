@@ -7,6 +7,7 @@ import {
   validarConfirmarSenha,
   validarEmail,
   mascararNomeCompleto,
+  mesmoNome,
   validarNome,
   validarNomeCompleto,
   validarSenha,
@@ -147,6 +148,29 @@ describe('validarNome', () => {
 
   test.each([[null], [undefined], [123], [['Ana']], [{}]])('valor que não é texto (%p) é inválido', (valor) => {
     expect(validarNome(valor)).toBe('Nome inválido.');
+  });
+});
+
+describe('mesmoNome', () => {
+  test.each([
+    ['Cauan Ricardo', 'Cauan Ricardo'],
+    ['Cauan Ricardo', '  Cauan Ricardo  '],
+    ['  Cauan Ricardo ', 'Cauan Ricardo'],
+  ])('%j e %j são o mesmo nome', (atual, novo) => {
+    expect(mesmoNome(atual, novo)).toBe(true);
+  });
+
+  test.each([
+    ['Cauan Ricardo', 'Cauan Ricardo Silva'],
+    ['Cauan Ricardo', 'cauan ricardo'],
+    ['Cauan Ricardo', 'Cauan  Ricardo'],
+    ['Cauan Ricardo', ''],
+  ])('%j e %j são nomes diferentes', (atual, novo) => {
+    expect(mesmoNome(atual, novo)).toBe(false);
+  });
+
+  test.each([[null, 'a'], ['a', null], [undefined, undefined], [1, 1]])('valores que não são texto (%p, %p) nunca são "o mesmo"', (atual, novo) => {
+    expect(mesmoNome(atual, novo)).toBe(false);
   });
 });
 

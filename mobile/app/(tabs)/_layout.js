@@ -18,7 +18,10 @@ export default function TabsLayout() {
         name="categorias"
         options={{ title: 'Categorias', tabBarIcon: icone('pricetag-outline'), headerShown: false }}
       />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil', tabBarIcon: icone('person-outline') }} />
+      <Tabs.Screen
+        name="perfil"
+        options={{ title: 'Perfil', tabBarIcon: icone('person-outline'), headerShown: false }}
+      />
     </Tabs>
   );
 }
