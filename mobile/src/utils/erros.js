@@ -3,6 +3,7 @@ export function mensagemDeErro(erro) {
   if (!erro?.response) return 'Sem conexão com o servidor.';
 
   const { status, data } = erro.response;
+  if (status === 409) return 'Você já tem uma categoria com esse nome';
   if (status === 422) return 'Não conseguimos ler o comprovante. Tente uma foto mais nítida.';
   if (status === 503) return 'Leitura indisponível no momento. Tente novamente em instantes.';
   if (typeof data?.erro === 'string') return data.erro;
@@ -43,4 +44,17 @@ export function tratarErroCadastro(erro) {
   }
 
   return { geral: mensagem, campos: {} };
+}
+
+// A API recusa a exclusão de uma categoria que ainda tem comprovantes com 400
+// ("Não é possível excluir categoria com comprovantes vinculados"). Qualquer outro
+// erro (sem conexão, 404, 500) é uma falha comum e vira mensagem de erro.
+export function exclusaoBloqueadaPorComprovantes(erro) {
+  const resposta = erro?.response;
+
+  return (
+    resposta?.status === 400 &&
+    typeof resposta.data?.erro === 'string' &&
+    /comprovantes?/i.test(resposta.data.erro)
+  );
 }

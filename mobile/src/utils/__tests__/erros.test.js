@@ -1,4 +1,9 @@
-import { mensagemDeErro, mensagemDeErroLogin, tratarErroCadastro } from '../erros';
+import {
+  exclusaoBloqueadaPorComprovantes,
+  mensagemDeErro,
+  mensagemDeErroLogin,
+  tratarErroCadastro,
+} from '../erros';
 
 const resposta = (status, data = {}) => ({ response: { status, data } });
 
@@ -90,9 +95,31 @@ describe('tratarErroCadastro', () => {
 
 describe('mensagemDeErro', () => {
   test.each([
+    [409, 'Você já tem uma categoria com esse nome'],
     [422, 'Não conseguimos ler o comprovante. Tente uma foto mais nítida.'],
     [503, 'Leitura indisponível no momento. Tente novamente em instantes.'],
   ])('%i segue a tabela da seção 8', (status, mensagem) => {
     expect(mensagemDeErro(resposta(status))).toBe(mensagem);
+  });
+});
+
+describe('exclusaoBloqueadaPorComprovantes', () => {
+  test('400 da API com a mensagem de comprovantes vinculados é a exclusão bloqueada', () => {
+    expect(
+      exclusaoBloqueadaPorComprovantes(
+        resposta(400, { erro: 'Não é possível excluir categoria com comprovantes vinculados' })
+      )
+    ).toBe(true);
+  });
+
+  test.each([
+    ['400 de outro motivo', resposta(400, { erro: 'ID inválido' })],
+    ['404', resposta(404, { erro: 'Categoria não encontrada' })],
+    ['500 que cita comprovantes', resposta(500, { erro: 'Falha ao contar comprovantes' })],
+    ['400 sem mensagem', resposta(400, {})],
+    ['sem conexão', { message: 'Network Error' }],
+    ['erro indefinido', undefined],
+  ])('%s não é exclusão bloqueada', (_descricao, erro) => {
+    expect(exclusaoBloqueadaPorComprovantes(erro)).toBe(false);
   });
 });
