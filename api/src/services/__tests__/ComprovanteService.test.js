@@ -919,30 +919,88 @@ describe('ComprovanteService', () => {
       message: 'Comprovante não encontrado.',
     });
     expect(Categoria.findByPk).not.toHaveBeenCalled();
+    expect(Categoria.findOne).not.toHaveBeenCalled();
   });
 
-  test('editar aceita categoria global existente sem exigir usuarioId na categoria', async () => {
-    const comprovante = {
-      id: 'comprovante-1',
-      usuarioId: 'usuario-1',
-      categoriaId: 'categoria-antiga',
-      update: jest.fn(async function atualizar(dados) {
-        Object.assign(this, dados);
-      }),
-    };
-    Comprovante.findByPk.mockResolvedValueOnce(comprovante);
-    Categoria.findByPk.mockResolvedValueOnce({ id: 'categoria-1' });
+  describe('editar — categoria precisa ser do próprio usuário', () => {
+    const CATEGORIA_NOVA = '4c1a9a3e-6b0e-4c52-9d6e-2f4f0a3c7b11';
 
-    const resultado = await ComprovanteService.editar(
-      'comprovante-1',
-      'usuario-1',
-      { categoriaId: 'categoria-1' }
-    );
+    function comprovanteDoUsuario() {
+      return {
+        id: 'comprovante-1',
+        usuarioId: 'usuario-1',
+        categoriaId: 'categoria-antiga',
+        valor: 10,
+        update: jest.fn(async function atualizar(dados) {
+          Object.assign(this, dados);
+        }),
+      };
+    }
 
-    expect(comprovante.update).toHaveBeenCalledWith({
-      categoriaId: 'categoria-1',
+    test('aceita categoria do próprio usuário e a procura por id E usuarioId', async () => {
+      const comprovante = comprovanteDoUsuario();
+      Comprovante.findByPk.mockResolvedValueOnce(comprovante);
+      Categoria.findOne.mockResolvedValueOnce({ id: CATEGORIA_NOVA, usuarioId: 'usuario-1' });
+
+      const resultado = await ComprovanteService.editar('comprovante-1', 'usuario-1', {
+        categoriaId: ` ${CATEGORIA_NOVA} `,
+      });
+
+      expect(Categoria.findOne).toHaveBeenCalledWith({
+        where: { id: CATEGORIA_NOVA, usuarioId: 'usuario-1' },
+      });
+      expect(Categoria.findByPk).not.toHaveBeenCalled();
+      expect(comprovante.update).toHaveBeenCalledWith({ categoriaId: CATEGORIA_NOVA });
+      expect(resultado.categoriaId).toBe(CATEGORIA_NOVA);
     });
-    expect(resultado.categoriaId).toBe('categoria-1');
+
+    test('categoria de outro usuário (ou inexistente) → 400, sem alterar nada, nem os outros campos', async () => {
+      const comprovante = comprovanteDoUsuario();
+      Comprovante.findByPk.mockResolvedValueOnce(comprovante);
+      Categoria.findOne.mockResolvedValueOnce(null);
+
+      await expect(
+        ComprovanteService.editar('comprovante-1', 'usuario-1', {
+          valor: 99,
+          categoriaId: CATEGORIA_NOVA,
+        })
+      ).rejects.toMatchObject({
+        statusCode: 400,
+        message: 'A categoria informada não existe ou não pertence ao usuário.',
+      });
+
+      expect(comprovante.update).not.toHaveBeenCalled();
+      expect(comprovante.valor).toBe(10);
+      expect(comprovante.categoriaId).toBe('categoria-antiga');
+    });
+
+    test.each([
+      ['texto que não é UUID', 'categoria-1'],
+      ['UUID com um caractere a mais', `${CATEGORIA_NOVA}0`],
+      ['número', 123],
+      ['string vazia', ''],
+    ])('categoriaId inválido (%s) → 400 sem consultar o banco', async (_descricao, categoriaId) => {
+      const comprovante = comprovanteDoUsuario();
+      Comprovante.findByPk.mockResolvedValueOnce(comprovante);
+
+      await expect(
+        ComprovanteService.editar('comprovante-1', 'usuario-1', { categoriaId })
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      expect(Categoria.findOne).not.toHaveBeenCalled();
+      expect(Categoria.findByPk).not.toHaveBeenCalled();
+      expect(comprovante.update).not.toHaveBeenCalled();
+    });
+
+    test('editar sem categoriaId não consulta categoria', async () => {
+      const comprovante = comprovanteDoUsuario();
+      Comprovante.findByPk.mockResolvedValueOnce(comprovante);
+
+      await ComprovanteService.editar('comprovante-1', 'usuario-1', { valor: 20 });
+
+      expect(Categoria.findOne).not.toHaveBeenCalled();
+      expect(comprovante.update).toHaveBeenCalledWith({ valor: 20 });
+    });
   });
 
   test('editar atualiza observacoes com trim', async () => {

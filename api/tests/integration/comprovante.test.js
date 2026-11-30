@@ -242,6 +242,88 @@ describe('Integração — fluxo completo de Comprovantes', () => {
       expect(resposta.status).toBe(403);
     });
 
+    describe('PATCH com categoriaId (a categoria precisa ser do próprio usuário)', () => {
+      async function categoriasDo(token) {
+        const resposta = await request(app)
+          .get('/api/categorias')
+          .set('Authorization', `Bearer ${token}`);
+        return resposta.body;
+      }
+
+      async function detalhe() {
+        const resposta = await request(app)
+          .get(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`);
+        return resposta.body.data;
+      }
+
+      test('usuário A com categoria do usuário B → 400 e o comprovante continua na categoria original', async () => {
+        const antes = await detalhe();
+        const categoriaDoB = (await categoriasDo(tokenB))[0];
+
+        const resposta = await request(app)
+          .patch(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ categoriaId: categoriaDoB.id });
+
+        expect(resposta.status).toBe(400);
+        expect(resposta.body.erro).toBe('A categoria informada não existe ou não pertence ao usuário.');
+        expect((await detalhe()).categoriaId).toBe(antes.categoriaId);
+      });
+
+      test('campo válido junto com categoria de outro usuário → 400 e o valor não muda', async () => {
+        const antes = await detalhe();
+        const categoriaDoB = (await categoriasDo(tokenB))[0];
+
+        const resposta = await request(app)
+          .patch(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ valor: 99, categoriaId: categoriaDoB.id });
+
+        expect(resposta.status).toBe(400);
+        const depois = await detalhe();
+        expect(depois.valor).toBe(antes.valor);
+        expect(depois.categoriaId).toBe(antes.categoriaId);
+      });
+
+      test('categoria inexistente continua → 400', async () => {
+        const resposta = await request(app)
+          .patch(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ categoriaId: '00000000-0000-4000-8000-000000000000' });
+
+        expect(resposta.status).toBe(400);
+      });
+
+      test('categoriaId fora do formato UUID → 400 com a mensagem de formato', async () => {
+        const resposta = await request(app)
+          .patch(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ categoriaId: 'nao-e-um-uuid' });
+
+        expect(resposta.status).toBe(400);
+        expect(resposta.body.erro).toBe('categoriaId deve identificar uma categoria válida.');
+      });
+
+      test('categoria do próprio usuário → 200, inclusive trocar de "Outros" para outra', async () => {
+        const antes = await detalhe();
+        const minhas = await categoriasDo(tokenA);
+        const outros = minhas.find((categoria) => categoria.id === antes.categoriaId);
+        const outra = minhas.find((categoria) => categoria.id !== antes.categoriaId);
+
+        expect(outros.nome).toBe('Outros');
+
+        const resposta = await request(app)
+          .patch(`/api/comprovantes/${comprovanteId}`)
+          .set('Authorization', `Bearer ${tokenA}`)
+          .send({ categoriaId: outra.id });
+
+        expect(resposta.status).toBe(200);
+        expect(resposta.body.data.categoriaId).toBe(outra.id);
+        expect((await detalhe()).categoriaId).toBe(outra.id);
+      });
+    });
+
     test('o dono (usuário A) consegue ver seu próprio comprovante (200)', async () => {
       const resposta = await request(app)
         .get(`/api/comprovantes/${comprovanteId}`)
