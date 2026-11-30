@@ -213,11 +213,10 @@ const ComprovanteService = {
       camposPermitidos: CAMPOS_EDITAVEIS,
     });
 
+    // A categoria precisa ser do próprio usuário (REGRAS-DE-NEGOCIO, seção 3). A
+    // checagem acontece antes do update: se falhar, nenhum campo é alterado.
     if (Object.prototype.hasOwnProperty.call(dados, 'categoriaId')) {
-      const categoria = await CategoriaRepository.findById(dados.categoriaId);
-      if (!categoria) {
-        throw criarErro(400, 'A categoria informada não existe.');
-      }
+      await validarCategoriaDoUsuario(dados.categoriaId, usuarioId);
     }
 
     await comprovante.update(dados);
@@ -252,6 +251,20 @@ function dataAtualEmFortaleza() {
 
   const obter = (tipo) => partes.find((parte) => parte.type === tipo).value;
   return `${obter('year')}-${obter('month')}-${obter('day')}`;
+}
+
+// Confere o formato do UUID (evita erro de cast no Postgres) e se a categoria é do
+// usuário autenticado. Categoria inexistente e categoria de outro usuário recebem
+// a mesma resposta, para não revelar que o id existe.
+async function validarCategoriaDoUsuario(categoriaId, usuarioId) {
+  if (typeof categoriaId !== 'string' || !UUID_REGEX.test(categoriaId)) {
+    throw criarErro(400, 'categoriaId deve identificar uma categoria válida.');
+  }
+
+  const categoria = await CategoriaRepository.findByIdAndUsuario(categoriaId, usuarioId);
+  if (!categoria) {
+    throw criarErro(400, 'A categoria informada não existe ou não pertence ao usuário.');
+  }
 }
 
 async function validarCategoriaIdDoFiltro(categoriaId, usuarioId) {

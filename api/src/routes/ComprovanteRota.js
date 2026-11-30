@@ -179,6 +179,7 @@ router.get('/comprovantes/resumo', ComprovanteController.resumo);
  *                 nullable: true
  *               categoriaId:
  *                 type: string
+ *                 description: UUID de uma categoria do próprio usuário
  *               observacoes:
  *                 type: string
  *                 nullable: true
@@ -187,7 +188,9 @@ router.get('/comprovantes/resumo', ComprovanteController.resumo);
  *       200:
  *         description: Comprovante atualizado
  *       400:
- *         description: Dados inválidos
+ *         description: >
+ *           Dados inválidos, ou categoriaId fora do formato UUID, inexistente ou
+ *           de outro usuário (nenhum campo é alterado)
  *       404:
  *         description: Comprovante não encontrado
  *       401:
