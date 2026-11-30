@@ -121,11 +121,8 @@ export default function Categorias() {
       setCategorias(Array.isArray(resposta.data) ? resposta.data : []);
       jaCarregouRef.current = true;
     } catch {
-      if (modo === 'silencioso') {
-        setAviso({ tipo: 'erro', texto: 'Não foi possível atualizar a lista. Puxe a tela para tentar de novo.' });
-      } else {
-        setErroConexao(true);
-      }
+      // Falha ao carregar, em qualquer modo, mostra a mesma tela de erro com "Tentar novamente".
+      setErroConexao(true);
     } finally {
       setCarregando(false);
       setAtualizando(false);
