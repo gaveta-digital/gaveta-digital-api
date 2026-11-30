@@ -15,6 +15,57 @@ export function normalizarNome(valor) {
   return typeof valor === 'string' ? valor.trim() : valor;
 }
 
+// Máscara do campo "Nome completo", aplicada enquanto a pessoa digita ou cola:
+// - troca o apóstrofo tipográfico do iOS (’ ‘ ´ `) pelo comum, que a API aceita;
+// - tira o que não é letra, espaço, hífen ou apóstrofo (números, pontos, emoji);
+// - junta espaços repetidos em um só e remove os do começo.
+// Um espaço no fim é mantido, para dar para digitar o sobrenome em seguida.
+export function mascararNomeCompleto(valor) {
+  if (typeof valor !== 'string') {
+    return '';
+  }
+
+  return valor
+    .replace(/[\u2019\u2018\u00B4`]/g, "'")
+    .replace(/\s+/g, ' ')
+    .replace(/[^\p{L}\p{M} '-]/gu, '')
+    .replace(/ {2,}/g, ' ')
+    .replace(/^ /, '')
+    .slice(0, 100);
+}
+
+// Contagem só de letras de uma palavra (acentos combinados contam como uma letra).
+function contarLetras(palavra) {
+  return (palavra.match(/\p{L}/gu) || []).length;
+}
+
+// Nome completo: nome e sobrenome. É uma regra do app (a API só exige 2 a 100
+// caracteres, ver REGRAS-DE-NEGOCIO seção 1). Aceita partículas no meio ("Ana de
+// Souza", "João da Silva e Sá"), mas o primeiro e o último nome precisam de pelo
+// menos 2 letras cada.
+export function validarNomeCompleto(valor) {
+  const erroBase = validarNome(valor);
+
+  if (erroBase) {
+    return erroBase;
+  }
+
+  const palavras = valor.trim().split(/\s+/);
+
+  if (palavras.length < 2) {
+    return 'Informe nome e sobrenome.';
+  }
+
+  const primeira = palavras[0];
+  const ultima = palavras[palavras.length - 1];
+
+  if (contarLetras(primeira) < 2 || contarLetras(ultima) < 2) {
+    return 'Nome e sobrenome precisam ter pelo menos 2 letras.';
+  }
+
+  return null;
+}
+
 function obrigatorio(valor, campo) {
   if (typeof valor !== 'string' || !valor.trim()) {
     return `${campo} é obrigatório.`;
@@ -125,7 +176,7 @@ export function validarCamposLogin(dados) {
 
 export function validarCamposCadastro(dados) {
   return coletarErros({
-    nome: validarNome(dados?.nome),
+    nome: validarNomeCompleto(dados?.nome),
     email: validarEmail(dados?.email),
     senha: validarSenha(dados?.senha),
     confirmarSenha: validarConfirmarSenha(dados?.senha, dados?.confirmarSenha),
