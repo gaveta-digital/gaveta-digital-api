@@ -272,6 +272,33 @@ describe('Tela de Revisão', () => {
       expect(router.replace).not.toHaveBeenCalled();
     });
 
+    test('o aviso geral some sozinho quando todos os campos ficam certos, sem tocar em Salvar', async () => {
+      await abrir();
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+      expect(screen.getByText('Corrija os campos destacados em vermelho.')).toBeTruthy();
+
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '1.200');
+
+      expect(screen.queryByText('Corrija os campos destacados em vermelho.')).toBeNull();
+      expect(screen.queryByText('O valor deve ser maior que zero.')).toBeNull();
+    });
+
+    test('o aviso geral não aparece antes da primeira tentativa de salvar', async () => {
+      await abrir();
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');
+
+      expect(screen.queryByText('Corrija os campos destacados em vermelho.')).toBeNull();
+    });
+
+    test('valor grande digitado com ponto de milhar é aceito e enviado como número', async () => {
+      await abrir();
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '1.200');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+
+      await waitFor(() => expect(comprovanteService.atualizar).toHaveBeenCalledWith('comp-1', { valor: 1200 }));
+    });
+
     test('depois de corrigir o campo, o erro some e o envio passa', async () => {
       await abrir();
       await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');

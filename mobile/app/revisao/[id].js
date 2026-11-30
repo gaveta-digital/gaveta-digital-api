@@ -85,6 +85,7 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
   const [salvando, setSalvando] = useState(false);
   const [descartando, setDescartando] = useState(false);
   const [erroGeral, setErroGeral] = useState('');
+  const temErroDeCampo = form.tentou && Object.keys(form.erros).length > 0;
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
 
@@ -113,7 +114,6 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
     setErroGeral('');
 
     if (!form.validar(categorias)) {
-      setErroGeral('Corrija os campos destacados em vermelho.');
       return;
     }
 
@@ -194,6 +194,9 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
           desabilitado={ocupado}
         />
 
+        {temErroDeCampo ? (
+          <Mensagem texto="Corrija os campos destacados em vermelho." tipo="erro" estilo={{ marginVertical: 0 }} />
+        ) : null}
         {erroGeral ? <Mensagem texto={erroGeral} tipo="erro" estilo={{ marginVertical: 0 }} /> : null}
 
         <View style={{ gap: 12 }}>

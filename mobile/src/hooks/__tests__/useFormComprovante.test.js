@@ -111,4 +111,56 @@ describe('useFormComprovante', () => {
 
     expect(result.current.erros).toEqual({ estabelecimento: 'Texto da API' });
   });
+
+  describe('validação ao vivo', () => {
+    test('antes da primeira tentativa, nenhum erro aparece mesmo com dado inválido', async () => {
+      const { result } = await renderHook(() => useFormComprovante(LIDO));
+
+      await act(async () => { result.current.alterar('valor', '0'); });
+
+      expect(result.current.tentou).toBe(false);
+      expect(result.current.erros).toEqual({});
+    });
+
+    test('depois da primeira tentativa, o erro some assim que o campo fica certo, sem salvar de novo', async () => {
+      const { result } = await renderHook(() => useFormComprovante(LIDO));
+      await act(async () => { result.current.alterar('valor', '0'); });
+      await act(async () => { result.current.validar(CATEGORIAS); });
+      expect(result.current.erros.valor).toBe('O valor deve ser maior que zero.');
+
+      await act(async () => { result.current.alterar('valor', '1.200'); });
+
+      expect(result.current.erros).toEqual({});
+    });
+
+    test('um erro novo aparece ao digitar, depois da primeira tentativa', async () => {
+      const { result } = await renderHook(() => useFormComprovante(LIDO));
+      await act(async () => { result.current.validar(CATEGORIAS); });
+      expect(result.current.erros).toEqual({});
+
+      await act(async () => { result.current.alterar('data', '2999-01-01'); });
+
+      expect(result.current.erros).toEqual({ data: 'A data não pode ser futura.' });
+    });
+
+    test('erro vindo da API some ao alterar o campo', async () => {
+      const { result } = await renderHook(() => useFormComprovante(LIDO));
+      await act(async () => { result.current.definirErros({ estabelecimento: 'Texto da API' }); });
+      expect(result.current.erros).toEqual({ estabelecimento: 'Texto da API' });
+
+      await act(async () => { result.current.alterar('estabelecimento', 'Outro'); });
+
+      expect(result.current.erros).toEqual({});
+    });
+
+    test('a validação usa a lista de categorias informada na tentativa', async () => {
+      const { result } = await renderHook(() => useFormComprovante({ ...LIDO, categoriaId: 'de-outro' }));
+      await act(async () => { result.current.validar(CATEGORIAS); });
+      expect(result.current.erros.categoriaId).toMatch('Categoria inválida');
+
+      await act(async () => { result.current.alterar('categoriaId', 'c2'); });
+
+      expect(result.current.erros).toEqual({});
+    });
+  });
 });
