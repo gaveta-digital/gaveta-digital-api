@@ -1,28 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Modal,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect } from 'expo-router';
 import { CabecalhoTela } from '../../src/components/CabecalhoTela';
-import { CampoTexto } from '../../src/components/CampoTexto';
 import { Carregando } from '../../src/components/Carregando';
 import { ErroConexao } from '../../src/components/ErroConexao';
 import { EstadoVazio } from '../../src/components/EstadoVazio';
 import { IconeCategoria } from '../../src/components/IconeCategoria';
 import { Mensagem } from '../../src/components/Mensagem';
+import { ModalAviso } from '../../src/components/ModalAviso';
+import { ModalCategoria } from '../../src/components/ModalCategoria';
+import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { categoriaService } from '../../src/services/categoriaService';
 import { cores, espacamentos, raios, sombras } from '../../src/theme';
 import { normalizarNomeCategoria } from '../../src/theme/categorias';
 import { fontes } from '../../src/theme/fontes';
-import { mensagemDeErro } from '../../src/utils/erros';
+import { mesmoNomeDeCategoria } from '../../src/utils/categorias';
+import { exclusaoBloqueadaPorComprovantes, mensagemDeErro } from '../../src/utils/erros';
 import { validarCategoria } from '../../src/utils/validacoes';
 
 export function isCategoriaPadrao(nome) {
@@ -42,7 +36,11 @@ function ItemCategoria({ item, onEditar, onExcluir }) {
       </View>
 
       {padrao ? (
-        <View style={estilos.tagPadrao}>
+        <View
+          style={estilos.tagPadrao}
+          accessible
+          accessibilityLabel="Categoria padrão, não pode ser alterada"
+        >
           <Ionicons name="lock-closed-outline" size={16} color={cores.textoSecundario} />
           <Text style={estilos.textoPadrao}>Padrão</Text>
         </View>
@@ -55,7 +53,7 @@ function ItemCategoria({ item, onEditar, onExcluir }) {
             hitSlop={6}
             style={({ pressed }) => [estilos.botaoAcao, estilos.botaoEditar, pressed && estilos.botaoPressionado]}
           >
-            <Ionicons name="create-outline" size={18} color="#1565C0" />
+            <Ionicons name="create-outline" size={18} color={cores.primaria} />
           </Pressable>
 
           <Pressable
@@ -78,7 +76,9 @@ export default function Categorias() {
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [erroConexao, setErroConexao] = useState(false);
-  const [mensagemSucesso, setMensagemSucesso] = useState(null);
+  // Aviso no topo da lista: { tipo: 'sucesso' | 'erro', texto }
+  const [aviso, setAviso] = useState(null);
+  const jaCarregouRef = useRef(false);
 
   // Modal "+ Nova categoria"
   const [modalCriarVisivel, setModalCriarVisivel] = useState(false);
@@ -92,26 +92,26 @@ export default function Categorias() {
   const [erroEditarCategoria, setErroEditarCategoria] = useState(null);
   const [carregandoEditar, setCarregandoEditar] = useState(false);
 
-  // Modal "Excluir categoria" (Confirmação)
+  // Modal "Excluir categoria" (confirmação)
   const [categoriaParaExcluir, setCategoriaParaExcluir] = useState(null);
   const [carregandoExcluir, setCarregandoExcluir] = useState(false);
 
-  // Modal "Não é possível excluir" (Erro 400 ao excluir)
-  const [modalErroExcluirVisivel, setModalErroExcluirVisivel] = useState(false);
+  // Aviso "Não é possível excluir" (a categoria ainda tem comprovantes)
+  const [categoriaBloqueada, setCategoriaBloqueada] = useState(null);
 
-  // Auto-limpeza do toast de sucesso
+  // Some sozinho: o de sucesso em 4 s; o de erro fica mais tempo, para dar para ler.
   useEffect(() => {
-    if (!mensagemSucesso) return;
-    const timer = setTimeout(() => {
-      setMensagemSucesso(null);
-    }, 4000);
+    if (!aviso) return;
+    const timer = setTimeout(() => setAviso(null), aviso.tipo === 'erro' ? 7000 : 4000);
     return () => clearTimeout(timer);
-  }, [mensagemSucesso]);
+  }, [aviso]);
 
-  const carregarCategorias = useCallback(async (isRefresh = false) => {
-    if (isRefresh) {
+  // modo: 'inicial' (spinner no lugar da lista), 'puxar' (arrastar para atualizar)
+  // ou 'silencioso' (depois de criar, editar ou excluir: a lista não some nem pisca).
+  const carregarCategorias = useCallback(async (modo = 'inicial') => {
+    if (modo === 'puxar') {
       setAtualizando(true);
-    } else {
+    } else if (modo === 'inicial') {
       setCarregando(true);
     }
     setErroConexao(false);
@@ -119,17 +119,23 @@ export default function Categorias() {
     try {
       const resposta = await categoriaService.listar();
       setCategorias(Array.isArray(resposta.data) ? resposta.data : []);
+      jaCarregouRef.current = true;
     } catch {
-      setErroConexao(true);
+      if (modo === 'silencioso') {
+        setAviso({ tipo: 'erro', texto: 'Não foi possível atualizar a lista. Puxe a tela para tentar de novo.' });
+      } else {
+        setErroConexao(true);
+      }
     } finally {
       setCarregando(false);
       setAtualizando(false);
     }
   }, []);
 
+  // Ao voltar para a aba, a lista é atualizada sem trocar por um spinner.
   useFocusEffect(
     useCallback(() => {
-      carregarCategorias();
+      carregarCategorias(jaCarregouRef.current ? 'silencioso' : 'inicial');
     }, [carregarCategorias])
   );
 
@@ -147,6 +153,8 @@ export default function Categorias() {
   };
 
   const handleCriarCategoria = async () => {
+    if (carregandoCriar) return;
+
     const erroValida = validarCategoria(nomeNovaCategoria);
     if (erroValida) {
       setErroNovaCategoria(erroValida);
@@ -158,9 +166,10 @@ export default function Categorias() {
 
     try {
       await categoriaService.criar({ nome: nomeNovaCategoria.trim() });
-      fecharModalCriar();
-      setMensagemSucesso('Categoria criada com sucesso!');
-      await carregarCategorias();
+      setModalCriarVisivel(false);
+      setNomeNovaCategoria('');
+      setAviso({ tipo: 'sucesso', texto: 'Categoria criada com sucesso!' });
+      await carregarCategorias('silencioso');
     } catch (erro) {
       setErroNovaCategoria(mensagemDeErro(erro));
     } finally {
@@ -182,11 +191,17 @@ export default function Categorias() {
   };
 
   const handleEditarCategoria = async () => {
-    if (!categoriaParaEditar) return;
+    if (!categoriaParaEditar || carregandoEditar) return;
 
     const erroValida = validarCategoria(nomeCategoriaEditada);
     if (erroValida) {
       setErroEditarCategoria(erroValida);
+      return;
+    }
+
+    // Nada mudou: só fecha, sem chamar a API nem avisar de "sucesso".
+    if (mesmoNomeDeCategoria(categoriaParaEditar.nome, nomeCategoriaEditada)) {
+      fecharModalEditar();
       return;
     }
 
@@ -197,9 +212,10 @@ export default function Categorias() {
       await categoriaService.atualizar(categoriaParaEditar.id, {
         nome: nomeCategoriaEditada.trim(),
       });
-      fecharModalEditar();
-      setMensagemSucesso('Categoria renomeada com sucesso!');
-      await carregarCategorias();
+      setCategoriaParaEditar(null);
+      setNomeCategoriaEditada('');
+      setAviso({ tipo: 'sucesso', texto: 'Categoria renomeada com sucesso!' });
+      await carregarCategorias('silencioso');
     } catch (erro) {
       setErroEditarCategoria(mensagemDeErro(erro));
     } finally {
@@ -217,30 +233,28 @@ export default function Categorias() {
   };
 
   const handleExcluirCategoria = async () => {
-    if (!categoriaParaExcluir) return;
+    if (!categoriaParaExcluir || carregandoExcluir) return;
 
+    const categoria = categoriaParaExcluir;
     setCarregandoExcluir(true);
 
     try {
-      await categoriaService.remover(categoriaParaExcluir.id);
-      fecharModalExcluir();
-      setMensagemSucesso('Categoria excluída com sucesso!');
-      await carregarCategorias();
+      await categoriaService.remover(categoria.id);
+      setCategoriaParaExcluir(null);
+      setAviso({ tipo: 'sucesso', texto: 'Categoria excluída com sucesso!' });
+      await carregarCategorias('silencioso');
     } catch (erro) {
-      fecharModalExcluir();
-      const status = erro?.response?.status;
-      if (status === 400) {
-        setModalErroExcluirVisivel(true);
+      setCategoriaParaExcluir(null);
+
+      if (exclusaoBloqueadaPorComprovantes(erro)) {
+        setCategoriaBloqueada(categoria);
       } else {
-        setMensagemSucesso(null);
+        // Sem conexão, 404 ou 500: o aviso vermelho diz o que houve.
+        setAviso({ tipo: 'erro', texto: mensagemDeErro(erro) });
       }
     } finally {
       setCarregandoExcluir(false);
     }
-  };
-
-  const fecharModalErroExcluir = () => {
-    setModalErroExcluirVisivel(false);
   };
 
   return (
@@ -264,8 +278,8 @@ export default function Categorias() {
       />
 
       <View style={estilos.conteudo}>
-        {mensagemSucesso ? (
-          <Mensagem texto={mensagemSucesso} tipo="sucesso" estilo={estilos.mensagemToast} />
+        {aviso ? (
+          <Mensagem texto={aviso.texto} tipo={aviso.tipo} estilo={estilos.mensagemToast} />
         ) : null}
 
         {carregando ? (
@@ -290,7 +304,7 @@ export default function Categorias() {
             refreshControl={
               <RefreshControl
                 refreshing={atualizando}
-                onRefresh={() => carregarCategorias(true)}
+                onRefresh={() => carregarCategorias('puxar')}
                 tintColor={cores.primaria}
                 colors={[cores.primaria]}
               />
@@ -302,189 +316,50 @@ export default function Categorias() {
         )}
       </View>
 
-      {/* Modal: Nova Categoria */}
-      <Modal
-        visible={modalCriarVisivel}
-        transparent
-        animationType="fade"
-        onRequestClose={fecharModalCriar}
-      >
-        <View style={estilos.overlay}>
-          <View style={estilos.modalCard}>
-            <Text style={estilos.modalTitulo}>Nova categoria</Text>
-            <CampoTexto
-              label="NOME DA CATEGORIA"
-              placeholder="Ex.: Saúde, Lazer..."
-              value={nomeNovaCategoria}
-              onChangeText={(texto) => {
-                setNomeNovaCategoria(texto);
-                if (erroNovaCategoria) setErroNovaCategoria(null);
-              }}
-              erro={erroNovaCategoria}
-              autoCapitalize="words"
-              maxLength={50}
-              autoFocus
-            />
-            <View style={estilos.modalBotoes}>
-              <Pressable
-                onPress={fecharModalCriar}
-                disabled={carregandoCriar}
-                style={({ pressed }) => [
-                  estilos.botaoModalSecundario,
-                  pressed && estilos.botaoPressionado,
-                ]}
-              >
-                <Text style={estilos.textoModalSecundario}>Cancelar</Text>
-              </Pressable>
+      <ModalCategoria
+        visivel={modalCriarVisivel}
+        titulo="Nova categoria"
+        placeholder="Ex.: Saúde, Lazer..."
+        valor={nomeNovaCategoria}
+        aoMudar={(texto) => {
+          setNomeNovaCategoria(texto);
+          if (erroNovaCategoria) setErroNovaCategoria(null);
+        }}
+        erro={erroNovaCategoria}
+        carregando={carregandoCriar}
+        aoSalvar={handleCriarCategoria}
+        aoCancelar={fecharModalCriar}
+      />
 
-              <Pressable
-                onPress={handleCriarCategoria}
-                disabled={carregandoCriar}
-                style={({ pressed }) => [
-                  estilos.botaoModalPrimario,
-                  pressed && estilos.botaoPressionado,
-                  carregandoCriar && estilos.botaoDesabilitado,
-                ]}
-              >
-                {carregandoCriar ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={estilos.textoModalPrimario}>Salvar</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ModalCategoria
+        visivel={Boolean(categoriaParaEditar)}
+        titulo="Editar categoria"
+        valor={nomeCategoriaEditada}
+        aoMudar={(texto) => {
+          setNomeCategoriaEditada(texto);
+          if (erroEditarCategoria) setErroEditarCategoria(null);
+        }}
+        erro={erroEditarCategoria}
+        carregando={carregandoEditar}
+        aoSalvar={handleEditarCategoria}
+        aoCancelar={fecharModalEditar}
+      />
 
-      {/* Modal: Editar Categoria */}
-      <Modal
-        visible={Boolean(categoriaParaEditar)}
-        transparent
-        animationType="fade"
-        onRequestClose={fecharModalEditar}
-      >
-        <View style={estilos.overlay}>
-          <View style={estilos.modalCard}>
-            <Text style={estilos.modalTitulo}>Editar categoria</Text>
-            <CampoTexto
-              label="NOME DA CATEGORIA"
-              value={nomeCategoriaEditada}
-              onChangeText={(texto) => {
-                setNomeCategoriaEditada(texto);
-                if (erroEditarCategoria) setErroEditarCategoria(null);
-              }}
-              erro={erroEditarCategoria}
-              autoCapitalize="words"
-              maxLength={50}
-              autoFocus
-            />
-            <View style={estilos.modalBotoes}>
-              <Pressable
-                onPress={fecharModalEditar}
-                disabled={carregandoEditar}
-                style={({ pressed }) => [
-                  estilos.botaoModalSecundario,
-                  pressed && estilos.botaoPressionado,
-                ]}
-              >
-                <Text style={estilos.textoModalSecundario}>Cancelar</Text>
-              </Pressable>
+      <ModalConfirmacao
+        visivel={Boolean(categoriaParaExcluir)}
+        titulo={`Excluir categoria "${categoriaParaExcluir?.nome ?? ''}"?`}
+        descricao="Esta ação não poderá ser desfeita."
+        carregando={carregandoExcluir}
+        aoConfirmar={handleExcluirCategoria}
+        aoCancelar={fecharModalExcluir}
+      />
 
-              <Pressable
-                onPress={handleEditarCategoria}
-                disabled={carregandoEditar}
-                style={({ pressed }) => [
-                  estilos.botaoModalPrimario,
-                  pressed && estilos.botaoPressionado,
-                  carregandoEditar && estilos.botaoDesabilitado,
-                ]}
-              >
-                {carregandoEditar ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={estilos.textoModalPrimario}>Salvar</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal: Excluir Categoria (Confirmação) */}
-      <Modal
-        visible={Boolean(categoriaParaExcluir)}
-        transparent
-        animationType="fade"
-        onRequestClose={fecharModalExcluir}
-      >
-        <View style={estilos.overlay}>
-          <View style={estilos.modalCard}>
-            <Text style={estilos.modalTituloDestruir}>
-              Excluir categoria &quot;{categoriaParaExcluir?.nome}&quot;?
-            </Text>
-            <Text style={estilos.modalSubtituloDestruir}>
-              Esta ação não poderá ser desfeita.
-            </Text>
-            <View style={estilos.modalBotoes}>
-              <Pressable
-                onPress={fecharModalExcluir}
-                disabled={carregandoExcluir}
-                style={({ pressed }) => [
-                  estilos.botaoModalSecundario,
-                  pressed && estilos.botaoPressionado,
-                ]}
-              >
-                <Text style={estilos.textoModalSecundario}>Cancelar</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={handleExcluirCategoria}
-                disabled={carregandoExcluir}
-                style={({ pressed }) => [
-                  estilos.botaoModalPerigo,
-                  pressed && estilos.botaoPressionado,
-                  carregandoExcluir && estilos.botaoDesabilitado,
-                ]}
-              >
-                {carregandoExcluir ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
-                ) : (
-                  <Text style={estilos.textoModalPrimario}>Excluir</Text>
-                )}
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal: Não é possível excluir (Erro 400) */}
-      <Modal
-        visible={modalErroExcluirVisivel}
-        transparent
-        animationType="fade"
-        onRequestClose={fecharModalErroExcluir}
-      >
-        <View style={estilos.overlay}>
-          <View style={estilos.modalCard}>
-            <Text style={estilos.modalTituloNaoPossivel}>Não é possível excluir</Text>
-            <View style={estilos.caixaErroExcluir}>
-              <Text style={estilos.textoErroExcluir}>
-                Não é possível excluir: existem comprovantes nesta categoria.
-              </Text>
-            </View>
-            <Pressable
-              onPress={fecharModalErroExcluir}
-              style={({ pressed }) => [
-                estilos.botaoModalEntendi,
-                pressed && estilos.botaoPressionado,
-              ]}
-            >
-              <Text style={estilos.textoModalPrimario}>Entendi</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <ModalAviso
+        visivel={Boolean(categoriaBloqueada)}
+        titulo="Não é possível excluir"
+        descricao={`Existem comprovantes na categoria "${categoriaBloqueada?.nome ?? ''}". Troque a categoria deles ou exclua-os antes de excluí-la.`}
+        aoFechar={() => setCategoriaBloqueada(null)}
+      />
     </View>
   );
 }
@@ -528,7 +403,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: cores.cartao,
     borderRadius: raios.cartaoItem,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 14,
     marginBottom: 12,
     borderWidth: 1,
@@ -555,8 +430,9 @@ const estilos = StyleSheet.create({
     gap: 4,
   },
   textoPadrao: {
-    fontFamily: fontes.texto,
-    fontSize: 14,
+    fontFamily: fontes.textoNegrito,
+    fontSize: 12,
+    lineHeight: 18,
     color: cores.textoSecundario,
   },
   acoes: {
@@ -582,114 +458,5 @@ const estilos = StyleSheet.create({
   },
   botaoPressionado: {
     opacity: 0.8,
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: cores.cartao,
-    borderRadius: 20,
-    padding: 24,
-    ...sombras.destaque,
-  },
-  modalTitulo: {
-    fontFamily: fontes.titulo,
-    fontSize: 20,
-    lineHeight: 30,
-    color: cores.primaria,
-    marginBottom: 18,
-  },
-  modalTituloDestruir: {
-    fontFamily: fontes.titulo,
-    fontSize: 19,
-    lineHeight: 28,
-    color: cores.textoPrincipal,
-    marginBottom: 8,
-  },
-  modalSubtituloDestruir: {
-    fontFamily: fontes.texto,
-    fontSize: 14,
-    lineHeight: 21,
-    color: cores.textoFiltro,
-    marginBottom: 20,
-  },
-  modalTituloNaoPossivel: {
-    fontFamily: fontes.titulo,
-    fontSize: 20,
-    lineHeight: 30,
-    color: cores.perigo,
-    marginBottom: 16,
-  },
-  caixaErroExcluir: {
-    backgroundColor: cores.perigoFundo,
-    borderWidth: 1,
-    borderColor: cores.perigoBorda,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 20,
-  },
-  textoErroExcluir: {
-    fontFamily: fontes.textoNegrito,
-    fontSize: 14,
-    lineHeight: 20,
-    color: cores.erroTexto,
-  },
-  modalBotoes: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  botaoModalSecundario: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: raios.pilula,
-    borderWidth: 1,
-    borderColor: cores.borda,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textoModalSecundario: {
-    fontFamily: fontes.titulo,
-    fontSize: 15,
-    color: cores.textoCorpo,
-  },
-  botaoModalPrimario: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: raios.pilula,
-    backgroundColor: cores.sucesso,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  botaoModalPerigo: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: raios.pilula,
-    backgroundColor: cores.perigo,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  botaoModalEntendi: {
-    width: '100%',
-    minHeight: 48,
-    borderRadius: raios.pilula,
-    backgroundColor: cores.primaria,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textoModalPrimario: {
-    fontFamily: fontes.titulo,
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
-  botaoDesabilitado: {
-    opacity: 0.6,
   },
 });
