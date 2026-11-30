@@ -3,9 +3,12 @@ import {
   normalizarNome,
   validarCamposCadastro,
   validarCamposLogin,
+  validarCategoria,
   validarConfirmarSenha,
   validarEmail,
+  mascararNomeCompleto,
   validarNome,
+  validarNomeCompleto,
   validarSenha,
   validarSenhaLogin,
 } from '../validacoes';
@@ -147,6 +150,83 @@ describe('validarNome', () => {
   });
 });
 
+describe('mascararNomeCompleto', () => {
+  test.each([
+    ['Cauan Ricardo', 'Cauan Ricardo'],
+    ['  Cauan', 'Cauan'],
+    ['Cauan   Ricardo', 'Cauan Ricardo'],
+    ['Cauan ', 'Cauan '],
+    ['Cauan\t\nRicardo', 'Cauan Ricardo'],
+    ['Cauan2 Ricardo3', 'Cauan Ricardo'],
+    ['J. Silva', 'J Silva'],
+    ['Ana 😀 Maria', 'Ana Maria'],
+    ['João D’Ávila', "João D'Ávila"],
+    ['Anne-Marie Dupont', 'Anne-Marie Dupont'],
+    ['Gonçalves Ôlho', 'Gonçalves Ôlho'],
+    ['123456', ''],
+    ['', ''],
+  ])('%j vira %j', (entrada, esperado) => {
+    expect(mascararNomeCompleto(entrada)).toBe(esperado);
+  });
+
+  test('limita a 100 caracteres', () => {
+    expect(mascararNomeCompleto('a'.repeat(150))).toHaveLength(100);
+  });
+
+  test.each([[null], [undefined], [123]])('valor que não é texto (%p) vira vazio', (valor) => {
+    expect(mascararNomeCompleto(valor)).toBe('');
+  });
+
+  test('o resultado da máscara nunca é recusado por "caracteres inválidos"', () => {
+    const sujo = "Ca%uan 123 Ri@cardo! (Jr.) ’s 😀";
+    expect(validarNome(mascararNomeCompleto(sujo))).not.toBe('Nome contém caracteres inválidos.');
+  });
+});
+
+describe('validarNomeCompleto', () => {
+  test.each([
+    ['nome e sobrenome', 'Cauan Ricardo'],
+    ['com espaços nas pontas e repetidos', '  Cauan   Ricardo  '],
+    ['três nomes', 'Ana Maria Souza'],
+    ['com partícula', 'Ana de Souza'],
+    ['partículas de uma letra no meio', 'João e Sá Costa'],
+    ['sobrenome de duas letras', 'Li Wu'],
+    ['acentuado e apóstrofo', "João D'Ávila"],
+    ['hífen', 'Anne-Marie Dupont'],
+    ['100 caracteres', `${'a'.repeat(49)} ${'b'.repeat(50)}`],
+  ])('aceita: %s', (_descricao, nome) => {
+    expect(validarNomeCompleto(nome)).toBeNull();
+  });
+
+  test.each([
+    ['uma palavra só', 'Cauan', 'Informe nome e sobrenome.'],
+    ['uma palavra com espaços em volta', '  Cauan  ', 'Informe nome e sobrenome.'],
+    ['"aa"', 'aa', 'Informe nome e sobrenome.'],
+    ['sobrenome de uma letra', 'Cauan R', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
+    ['nome de uma letra', 'C Ricardo', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
+    ['hífen solto como sobrenome', 'Cauan -', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
+    ['partícula no fim', 'Ana e', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
+    ['com número', 'Cauan Ricardo2', 'Nome contém caracteres inválidos.'],
+    ['com ponto', 'Cauan R. Silva', 'Nome contém caracteres inválidos.'],
+    ['vazio', '', 'Nome é obrigatório.'],
+    ['só espaços', '   ', 'Nome é obrigatório.'],
+    ['1 letra', 'A', 'Nome deve ter entre 2 e 100 caracteres.'],
+    ['101 caracteres', `${'a'.repeat(50)} ${'b'.repeat(50)}`, 'Nome deve ter entre 2 e 100 caracteres.'],
+  ])('recusa: %s', (_descricao, nome, mensagem) => {
+    expect(validarNomeCompleto(nome)).toBe(mensagem);
+  });
+
+  test.each([[null], [undefined], [123]])('valor que não é texto (%p) é inválido', (valor) => {
+    expect(validarNomeCompleto(valor)).toBe('Nome inválido.');
+  });
+
+  test('tudo que ele aceita a API também aceita (é só mais rígido que validarNome)', () => {
+    for (const nome of ['Cauan Ricardo', 'Ana de Souza', "João D'Ávila", 'Li Wu']) {
+      expect(validarNome(nome)).toBeNull();
+    }
+  });
+});
+
 describe('validarSenha (cadastro)', () => {
   const MENSAGEM = 'Senha deve ter no mínimo 8 caracteres, maiúscula, minúscula e número.';
 
@@ -256,7 +336,7 @@ describe('validarCamposCadastro', () => {
   });
 
   test('dados válidos com espaços no nome e no e-mail não geram erro', () => {
-    expect(validarCamposCadastro({ ...valido, nome: '  Cauan  ', email: '  caunrricardo@gmail.com ' })).toEqual({});
+    expect(validarCamposCadastro({ ...valido, nome: '  Cauan   Ricardo  ', email: '  caunrricardo@gmail.com ' })).toEqual({});
   });
 
   test('tudo vazio gera um erro em cada campo', () => {
@@ -279,9 +359,37 @@ describe('validarCamposCadastro', () => {
     });
   });
 
+  test('nome sem sobrenome marca só o nome', () => {
+    expect(validarCamposCadastro({ ...valido, nome: 'aa' })).toEqual({ nome: 'Informe nome e sobrenome.' });
+  });
+
   test('senha forte com confirmação diferente só marca a confirmação', () => {
     expect(validarCamposCadastro({ ...valido, confirmarSenha: 'Senha12345' })).toEqual({
       confirmarSenha: 'As senhas não conferem.',
     });
+  });
+});
+
+describe('validarCategoria', () => {
+  test.each([
+    ['Alimentação'],
+    ['Transporte'],
+    ['Saúde & Lazer'],
+    [' A '],
+    ['50 caracteres', 'a'.repeat(50)],
+  ])('aceita nome de categoria válido: %j', (categoria) => {
+    expect(validarCategoria(categoria)).toBeNull();
+  });
+
+  test.each([
+    ['', 'Categoria é obrigatório.'],
+    ['   ', 'Categoria é obrigatório.'],
+    [null, 'Categoria é obrigatório.'],
+    [undefined, 'Categoria é obrigatório.'],
+    ['123', 'Categoria deve conter pelo menos uma letra.'],
+    ['---', 'Categoria deve conter pelo menos uma letra.'],
+    ['a'.repeat(51), 'Categoria deve ter no máximo 50 caracteres.'],
+  ])('recusa nome de categoria inválido: %j', (categoria, erroEsperado) => {
+    expect(validarCategoria(categoria)).toBe(erroEsperado);
   });
 });

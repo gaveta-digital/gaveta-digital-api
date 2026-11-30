@@ -7,7 +7,9 @@ export const setLogoutHandler = (handler) => { logoutHandler = handler; };
 
 const api = axios.create({
   baseURL: `${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080'}/api`,
-  timeout: 15000,
+  // Tempo máximo de espera por uma resposta (a leitura de comprovante tem o seu, abaixo).
+  // Com a API fora do ar ou sem rede, o erro aparece depois desse tempo.
+  timeout: 8000,
 });
 
 api.interceptors.request.use((config) => {
