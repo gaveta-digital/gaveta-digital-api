@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,6 +16,7 @@ import { Carregando } from '../../src/components/Carregando';
 import { Cartao } from '../../src/components/Cartao';
 import { ErroConexao } from '../../src/components/ErroConexao';
 import { Mensagem } from '../../src/components/Mensagem';
+import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { useAuth } from '../../src/context/AuthContext';
 import { usuarioService } from '../../src/services/usuarioService';
 import { cores, espacamentos, raios } from '../../src/theme';
@@ -27,7 +27,12 @@ import {
   MENSAGEM_FORMATO_INVALIDO,
   RespostaFormatoInvalidoError,
 } from '../../src/utils/perfilApi';
-import { normalizarNome, validarNome } from '../../src/utils/validacoes';
+import {
+  mascararNomeCompleto,
+  mesmoNome,
+  normalizarNome,
+  validarNomeCompleto,
+} from '../../src/utils/validacoes';
 
 export default function Perfil() {
   const { atualizarUsuario, sair } = useAuth();
@@ -43,6 +48,7 @@ export default function Perfil() {
   const [erroEdicaoGeral, setErroEdicaoGeral] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState('');
+  const [confirmandoSaida, setConfirmandoSaida] = useState(false);
   const [saindo, setSaindo] = useState(false);
 
   const idRequisicaoRef = useRef(0);
@@ -82,6 +88,13 @@ export default function Perfil() {
     };
   }, [carregarPerfil]);
 
+  // O aviso de sucesso some sozinho.
+  useEffect(() => {
+    if (!mensagemSucesso) return;
+    const timer = setTimeout(() => setMensagemSucesso(''), 4000);
+    return () => clearTimeout(timer);
+  }, [mensagemSucesso]);
+
   function iniciarEdicao() {
     setNomeDigitado(perfil?.nome || '');
     setErroNome('');
@@ -97,8 +110,9 @@ export default function Perfil() {
     setErroEdicaoGeral('');
   }
 
+  // Mesma máscara do campo "Nome completo" do cadastro.
   function alterarNome(valor) {
-    setNomeDigitado(valor);
+    setNomeDigitado(mascararNomeCompleto(valor));
     if (erroNome) setErroNome('');
     if (erroEdicaoGeral) setErroEdicaoGeral('');
   }
@@ -106,7 +120,14 @@ export default function Perfil() {
   async function salvarNome() {
     if (salvando) return;
 
-    const erroValidacao = validarNome(nomeDigitado);
+    // Nada mudou: só fecha a edição, sem chamar a API nem avisar de "sucesso".
+    if (mesmoNome(perfil?.nome, nomeDigitado)) {
+      cancelarEdicao();
+      return;
+    }
+
+    // Mesma regra do cadastro: nome e sobrenome.
+    const erroValidacao = validarNomeCompleto(nomeDigitado);
     if (erroValidacao) {
       setErroNome(erroValidacao);
       setErroEdicaoGeral('');
@@ -137,28 +158,26 @@ export default function Perfil() {
     }
   }
 
-  function confirmarSaida() {
+  function pedirConfirmacaoDeSaida() {
+    if (saindo) return;
+    setConfirmandoSaida(true);
+  }
+
+  function cancelarSaida() {
+    if (saindo) return;
+    setConfirmandoSaida(false);
+  }
+
+  async function confirmarSaida() {
     if (saindo) return;
 
-    Alert.alert(
-      'Sair da conta',
-      'Tem certeza que deseja sair?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Sair',
-          style: 'destructive',
-          onPress: async () => {
-            setSaindo(true);
-            try {
-              await sair();
-            } finally {
-              setSaindo(false);
-            }
-          },
-        },
-      ],
-    );
+    setSaindo(true);
+    try {
+      await sair();
+    } finally {
+      setSaindo(false);
+      setConfirmandoSaida(false);
+    }
   }
 
   return (
@@ -232,6 +251,8 @@ export default function Perfil() {
                     onChangeText={alterarNome}
                     erro={erroNome}
                     autoCapitalize="words"
+                    autoCorrect={false}
+                    maxLength={100}
                     autoComplete="name"
                     textContentType="name"
                     autoFocus
@@ -364,7 +385,7 @@ export default function Perfil() {
                   </Pressable>
 
                   <Pressable
-                    onPress={confirmarSaida}
+                    onPress={pedirConfirmacaoDeSaida}
                     disabled={saindo}
                     accessibilityRole="button"
                     style={({ pressed }) => ({
@@ -396,6 +417,16 @@ export default function Perfil() {
           </View>
         )}
       </ScrollView>
+
+      <ModalConfirmacao
+        visivel={confirmandoSaida}
+        titulo="Sair da conta?"
+        descricao="Você vai precisar entrar de novo para ver seus comprovantes."
+        textoConfirmar="Sair"
+        carregando={saindo}
+        aoConfirmar={confirmarSaida}
+        aoCancelar={cancelarSaida}
+      />
     </KeyboardAvoidingView>
   );
 }
