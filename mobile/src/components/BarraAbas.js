@@ -7,7 +7,10 @@ import { fontes } from '../theme/fontes';
 // em cima, ícone de 22 px com rótulo de 12 px e um traço ciano de 3 x 32 px sobre
 // a aba ativa. Entra no <Tabs> pelo prop `tabBar`; ícone e título de cada aba
 // vêm das `options` de cada <Tabs.Screen>.
-export function BarraAbas({ state, descriptors, navigation }) {
+//
+// No Expo Router 58 a barra recebe { state, descriptors, emitter, navigateToTab,
+// insets } e NÃO recebe `navigation` (como nas versões antigas do React Navigation).
+export function BarraAbas({ state, descriptors, emitter, navigateToTab }) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -15,27 +18,27 @@ export function BarraAbas({ state, descriptors, navigation }) {
       {state.routes.map((rota, indice) => {
         const { options } = descriptors[rota.key];
 
-        // Abas escondidas (href: null) não aparecem na barra.
-        if (options.href === null) return null;
+        // Abas escondidas (href: null vira hidden) não aparecem na barra.
+        if (options.hidden === true) return null;
 
         const focada = state.index === indice;
         const cor = focada ? cores.primaria : cores.textoSecundario;
         const rotulo = options.title ?? rota.name;
 
         const aoPressionar = () => {
-          const evento = navigation.emit({
+          const evento = emitter.emit({
             type: 'tabPress',
             target: rota.key,
             canPreventDefault: true,
           });
 
           if (!focada && !evento.defaultPrevented) {
-            navigation.navigate(rota.name, rota.params);
+            navigateToTab(rota.key);
           }
         };
 
         const aoSegurar = () => {
-          navigation.emit({ type: 'tabLongPress', target: rota.key });
+          emitter.emit({ type: 'tabLongPress', target: rota.key });
         };
 
         return (
@@ -45,6 +48,7 @@ export function BarraAbas({ state, descriptors, navigation }) {
             onLongPress={aoSegurar}
             accessibilityRole="tab"
             accessibilityState={{ selected: focada }}
+            aria-selected={focada}
             accessibilityLabel={options.tabBarAccessibilityLabel ?? rotulo}
             style={estilos.aba}
           >
