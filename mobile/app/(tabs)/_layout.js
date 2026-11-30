@@ -6,7 +6,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ tabBarActiveTintColor: cores.primaria }}>
       <Tabs.Screen name="index" options={{ title: 'Comprovantes' }} />
       <Tabs.Screen name="categorias" options={{ title: 'Categorias' }} />
-      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Perfil', headerShown: false }} />
     </Tabs>
   );
 }
