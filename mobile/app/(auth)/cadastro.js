@@ -201,6 +201,9 @@ export default function Cadastro() {
             editable={!carregando}
           />
 
+          {/* textContentType="none" nos dois campos de senha: no iOS, "newPassword"
+              ativa a senha forte sugerida e o campo deixa de atualizar os pontinhos
+              ao tocar no olho (o segundo campo funcionava, o primeiro não). */}
           <CampoTexto
             ref={senhaRef}
             label="Senha"
@@ -215,7 +218,7 @@ export default function Cadastro() {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
-            textContentType="newPassword"
+            textContentType="none"
             returnKeyType="next"
             onSubmitEditing={() => confirmarSenhaRef.current?.focus()}
             editable={!carregando}
@@ -235,7 +238,7 @@ export default function Cadastro() {
             autoCapitalize="none"
             autoCorrect={false}
             autoComplete="new-password"
-            textContentType="newPassword"
+            textContentType="none"
             returnKeyType="done"
             onSubmitEditing={enviar}
             editable={!carregando}
