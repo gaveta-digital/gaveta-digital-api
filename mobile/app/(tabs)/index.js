@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Botao } from '../../src/components/Botao';
+import { BotaoCamera, ESPACO_PARA_O_BOTAO } from '../../src/components/BotaoCamera';
 import { CampoTexto } from '../../src/components/CampoTexto';
 import { Carregando } from '../../src/components/Carregando';
 import { ErroConexao } from '../../src/components/ErroConexao';
@@ -402,6 +403,7 @@ export default function Comprovantes() {
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <FlatList
         data={comprovantes}
+        contentContainerStyle={{ paddingBottom: ESPACO_PARA_O_BOTAO }}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         ListHeaderComponent={cabecalho}
@@ -425,23 +427,7 @@ export default function Comprovantes() {
         }
       />
 
-      <Pressable
-        onPress={() => router.push('/captura')}
-        style={{
-          position: 'absolute',
-          right: 20,
-          bottom: 24,
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: cores.primaria,
-          alignItems: 'center',
-          justifyContent: 'center',
-          elevation: 4,
-        }}
-      >
-        <Text style={{ fontSize: 24 }}>📷</Text>
-      </Pressable>
+      <BotaoCamera onPress={() => router.push('/captura')} />
     </View>
   );
 }
