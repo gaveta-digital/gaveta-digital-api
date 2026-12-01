@@ -56,6 +56,7 @@ export function FotoComprovante({ uri, cabecalhos, altura, aoAmpliar }) {
       disabled={falhou}
       accessibilityRole="button"
       accessibilityLabel="Ampliar foto do comprovante"
+      accessibilityHint="Abre a foto em tela cheia"
       style={({ pressed }) => ({
         width: '100%',
         height: altura,
@@ -88,14 +89,35 @@ export function FotoComprovante({ uri, cabecalhos, altura, aoAmpliar }) {
           </Text>
         </View>
       ) : (
-        <Image
-          source={{ uri, headers: cabecalhos }}
-          style={{ width: '100%', height: '100%' }}
-          contentFit="cover"
-          transition={300}
-          onError={() => setFalhou(true)}
-          accessibilityLabel="Foto do comprovante"
-        />
+        <>
+          <Image
+            source={{ uri, headers: cabecalhos }}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+            transition={300}
+            onError={() => setFalhou(true)}
+            accessibilityLabel="Foto do comprovante"
+          />
+          {/* Dica visual de que a foto abre em tela cheia. */}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              right: 10,
+              bottom: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 14,
+              backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            }}
+          >
+            <Ionicons name="expand-outline" size={14} color="#FFFFFF" />
+            <Text style={{ fontFamily: fontes.textoNegrito, fontSize: 12, color: '#FFFFFF' }}>Ampliar</Text>
+          </View>
+        </>
       )}
     </Pressable>
   );
