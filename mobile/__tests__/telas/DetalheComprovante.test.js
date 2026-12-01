@@ -339,4 +339,99 @@ describe('Tela de Detalhe do Comprovante', () => {
       await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
     });
   });
+
+  describe('edição do comprovante', () => {
+    async function abrirEdicao(comprovante = COMPROVANTE) {
+      await abrir(comprovante);
+      await fireEvent.press(screen.getByRole('button', { name: 'Editar' }));
+      await screen.findByText('Editar Comprovante');
+    }
+
+    const estiloDe = (nome) => [].concat(screen.getByRole('button', { name: nome }).props.style).flat().reduce((a, b) => ({ ...a, ...b }), {});
+
+    test('mostra o subtítulo e os botões Cancelar e Salvar alterações no rodapé', async () => {
+      await abrirEdicao();
+
+      expect(screen.getByText('Corrija os dados e salve')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeTruthy();
+    });
+
+    test('Cancelar é neutro (branco com borda cinza), não vermelho, e Salvar é verde', async () => {
+      await abrirEdicao();
+
+      expect(estiloDe('Cancelar').backgroundColor).toBe('#FFFFFF');
+      expect(estiloDe('Cancelar').borderColor).toBe('#E0E0E0');
+      expect(estiloDe('Salvar alterações').backgroundColor).toBe('#2E7D32');
+    });
+
+    test('Salvar alterações começa desabilitado, com a dica de por quê, e habilita ao mudar algo', async () => {
+      await abrirEdicao();
+
+      const salvar = () => screen.getByRole('button', { name: 'Salvar alterações' });
+      expect(salvar().props.accessibilityState.disabled).toBe(true);
+      expect(salvar().props.accessibilityHint).toBe('Faça uma alteração para poder salvar');
+
+      await fireEvent.changeText(screen.getByDisplayValue('Restaurante Sabor & Arte'), 'Padaria Central');
+
+      expect(salvar().props.accessibilityState.disabled).toBe(false);
+      expect(salvar().props.accessibilityHint).toBeUndefined();
+    });
+
+    test('voltar ao valor original desabilita o Salvar de novo', async () => {
+      await abrirEdicao();
+      const campo = () => screen.getByLabelText('Estabelecimento');
+
+      await fireEvent.changeText(campo(), 'Outro');
+      await fireEvent.changeText(campo(), 'Restaurante Sabor & Arte');
+
+      expect(screen.getByRole('button', { name: 'Salvar alterações' }).props.accessibilityState.disabled).toBe(true);
+    });
+
+    test('Cancelar sem mudanças volta para o Detalhe na hora', async () => {
+      await abrirEdicao();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+
+      expect(screen.queryByText('Editar Comprovante')).toBeNull();
+      expect(screen.getByText('Detalhe do Comprovante')).toBeTruthy();
+    });
+
+    test('Cancelar com mudanças pede confirmação; "Sair" descarta e "Cancelar" continua editando', async () => {
+      await abrirEdicao();
+      await fireEvent.changeText(screen.getByLabelText('Estabelecimento'), 'Outro');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.getByText('Sair sem salvar?')).toBeTruthy();
+
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar' }).at(-1));
+      expect(screen.getByText('Editar Comprovante')).toBeTruthy();
+      expect(screen.getByDisplayValue('Outro')).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Sair' }));
+      expect(screen.queryByText('Editar Comprovante')).toBeNull();
+      expect(comprovanteService.atualizar).not.toHaveBeenCalled();
+    });
+
+    test('o campo de valor usa o mesmo estilo do Detalhe: escuro, sem azul nem fonte de código', async () => {
+      await abrirEdicao();
+      const estilo = [].concat(screen.getByLabelText('Valor (R$)').props.style).flat().reduce((a, b) => ({ ...a, ...b }), {});
+
+      expect(estilo.color).toBe('#212121');
+      expect(estilo.fontFamily).toBe('DMSans_700Bold');
+    });
+
+    test('falha ao salvar: mostra o erro, continua editando e o botão volta a funcionar', async () => {
+      comprovanteService.atualizar.mockRejectedValueOnce(new Error('Network Error'));
+      await abrirEdicao();
+      await fireEvent.changeText(screen.getByLabelText('Estabelecimento'), 'Outro');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      expect(await screen.findByText('Sem conexão com o servidor.')).toBeTruthy();
+      expect(screen.getByText('Editar Comprovante')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' }).props.accessibilityState.disabled).toBe(false);
+    });
+  });
 });
