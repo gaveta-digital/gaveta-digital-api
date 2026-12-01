@@ -38,20 +38,26 @@ export function formatarData(valor) {
   return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
 }
 
-const MESES_ABREVIADOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const DIAS_DA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
 
-// "2026-11-15" -> "15 Nov 2026", com o mês em português (Fev, Abr, Mai, Ago, Set, Out
-// e Dez são diferentes do inglês). Devolve '' quando a data não existe.
-export function formatarDataCurta(valor) {
+// "2026-11-15" -> "Domingo, 15 de novembro de 2026". Fácil de ler de relance e sem
+// abreviações. Devolve '' quando a data não existe.
+export function formatarDataPorExtenso(valor) {
   const numerica = formatarData(valor);
 
   if (!numerica) {
     return '';
   }
 
-  const [dia, mes, ano] = numerica.split('/');
+  const [dia, mes, ano] = numerica.split('/').map(Number);
+  const diaDaSemana = DIAS_DA_SEMANA[new Date(ano, mes - 1, dia, 12).getDay()];
+  const texto = `${diaDaSemana}, ${dia} de ${MESES[mes - 1]} de ${ano}`;
 
-  return `${Number(dia)} ${MESES_ABREVIADOS[Number(mes) - 1]} ${ano}`;
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function valorDigitadoParaNumero(valor) {
