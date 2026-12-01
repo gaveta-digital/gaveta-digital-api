@@ -119,7 +119,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
               </Text>
             </>
           ) : (
-            <Text style={{ fontFamily: fontes.textoMedio, fontSize: 18, lineHeight: 28, color: COR_APOIO }}>
+            <Text style={{ fontFamily: fontes.textoMedio, fontSize: 16, lineHeight: 24, color: COR_APOIO }}>
               Valor não identificado
             </Text>
           )}
@@ -132,8 +132,8 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
             marginTop: 6,
             textAlign: 'center',
             fontFamily: estabelecimento ? fontes.titulo : fontes.texto,
-            fontSize: 20,
-            lineHeight: 28,
+            fontSize: estabelecimento ? 20 : 16,
+            lineHeight: estabelecimento ? 28 : 24,
             color: estabelecimento ? cores.textoPrincipal : COR_APOIO,
           }}
         >

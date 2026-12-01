@@ -2,16 +2,19 @@ import {
   ActivityIndicator,
   Pressable,
   Text,
+  View,
 } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { cores, raios, sombras } from '../theme';
 import { fontes } from '../theme/fontes';
 
-// `perigoContorno` é o "Descartar" do Figma: fundo branco, borda rosa e texto vermelho,
+// `icone` (nome do Ionicons) aparece antes do título: ajuda a reconhecer a ação sem
+// depender só da cor. `perigoContorno` é o "Descartar" do Figma: fundo branco, borda rosa e texto vermelho,
 // sem sombra.
 const VARIANTES = {
   primario: { fundo: cores.primaria, texto: '#FFFFFF', sombra: sombras.botaoPrimario },
   sucesso: { fundo: cores.sucesso, texto: '#FFFFFF', sombra: sombras.botaoSucesso },
-  // Os dois botões do Detalhe do comprovante (Figma): Editar (azul) e Excluir (rosa).
+  // Editar, no Detalhe do comprovante: azul, sem sombra.
   primarioPlano: {
     fundo: cores.primaria,
     texto: '#FFFFFF',
@@ -19,10 +22,10 @@ const VARIANTES = {
     linha: 24,
     sombra: {},
   },
-  perigoSuave: {
-    fundo: cores.perigoFundo,
-    texto: cores.perigo,
-    borda: cores.perigoBorda,
+  // Excluir: o vermelho padrão do app, sólido (o rosa claro do protótipo ficava apagado).
+  perigo: {
+    fundo: cores.perigo,
+    texto: '#FFFFFF',
     tamanho: 16,
     linha: 24,
     sombra: {},
@@ -44,6 +47,7 @@ export function Botao({
   carregando = false,
   disabled = false,
   variante = 'primario',
+  icone,
   estilo,
 }) {
   const estaDesabilitado = disabled || carregando;
@@ -76,16 +80,19 @@ export function Botao({
       {carregando ? (
         <ActivityIndicator color={visual.texto} />
       ) : (
-        <Text
-          style={{
-            color: visual.texto,
-            fontFamily: visual.fonte || fontes.titulo,
-            fontSize: visual.tamanho || 17,
-            lineHeight: visual.linha || 25.5,
-          }}
-        >
-          {titulo}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {icone ? <Ionicons name={icone} size={(visual.tamanho || 17) + 3} color={visual.texto} /> : null}
+          <Text
+            style={{
+              color: visual.texto,
+              fontFamily: visual.fonte || fontes.titulo,
+              fontSize: visual.tamanho || 17,
+              lineHeight: visual.linha || 25.5,
+            }}
+          >
+            {titulo}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
