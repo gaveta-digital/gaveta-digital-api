@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAviso } from '../context/AvisoContext';
 import { useFormComprovante } from '../hooks/useFormComprovante';
 import { comprovanteService } from '../services/comprovanteService';
-import { cores, espacamentos } from '../theme';
+import { cores } from '../theme';
 import { campoDaMensagemDeComprovante, hojeEmFortaleza } from '../utils/comprovante';
 import { mensagemDeErro } from '../utils/erros';
 import { Botao } from './Botao';
@@ -14,6 +14,9 @@ import { FotoComprovante } from './FotoComprovante';
 import { Mensagem } from './Mensagem';
 import { ModalConfirmacao } from './ModalConfirmacao';
 
+// Edição do comprovante dentro do Detalhe. Os botões ficam fixos no rodapé, sempre ao
+// alcance (inclusive com o teclado aberto), e "Salvar alterações" só fica ativo quando
+// há alguma mudança. A foto é menor que no Detalhe, para sobrar espaço ao formulário.
 export function EdicaoComprovante({
   comprovante,
   categorias,
@@ -99,17 +102,14 @@ export function EdicaoComprovante({
     >
       <CabecalhoTela
         titulo="Editar Comprovante"
+        subtitulo="Corrija os dados e salve"
         variante="linha"
         onVoltar={pedirSaida}
       />
 
       <ScrollView
-        contentContainerStyle={{
-          gap: 16,
-          paddingHorizontal: espacamentos.xl,
-          paddingTop: espacamentos.md,
-          paddingBottom: insets.bottom + 32,
-        }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -117,7 +117,7 @@ export function EdicaoComprovante({
         <FotoComprovante
           uri={urlImagem}
           cabecalhos={cabecalhosImagem}
-          altura={alturaImagem}
+          altura={Math.round(alturaImagem * 0.7)}
           aoAmpliar={aoAmpliarImagem}
         />
 
@@ -132,33 +132,42 @@ export function EdicaoComprovante({
         />
 
         {temErroDeCampo ? (
-          <Mensagem
-            texto="Corrija os campos destacados em vermelho."
-            tipo="erro"
-            estilo={{ marginVertical: 0 }}
-          />
+          <Mensagem texto="Corrija os campos destacados em vermelho." tipo="erro" estilo={{ marginVertical: 0 }} />
         ) : null}
-        {erroGeral ? (
-          <Mensagem texto={erroGeral} tipo="erro" estilo={{ marginVertical: 0 }} />
-        ) : null}
-
-        <View style={{ gap: 12 }}>
-          <Botao
-            titulo="Salvar alterações"
-            variante="sucesso"
-            onPress={salvar}
-            carregando={salvando}
-            estilo={{ marginTop: 0, borderRadius: 18 }}
-          />
-          <Botao
-            titulo="Cancelar"
-            variante="perigoContorno"
-            onPress={pedirSaida}
-            disabled={salvando}
-            estilo={{ marginTop: 0, borderRadius: 18 }}
-          />
-        </View>
+        {erroGeral ? <Mensagem texto={erroGeral} tipo="erro" estilo={{ marginVertical: 0 }} /> : null}
       </ScrollView>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 12,
+          paddingHorizontal: 24,
+          paddingTop: 12,
+          paddingBottom: insets.bottom + 12,
+          backgroundColor: cores.fundoTela,
+          borderTopWidth: 1,
+          borderTopColor: cores.bordaSuave,
+        }}
+      >
+        <Botao
+          titulo="Cancelar"
+          variante="neutro"
+          icone="close"
+          onPress={pedirSaida}
+          disabled={salvando}
+          estilo={{ flex: 1, marginTop: 0, paddingHorizontal: 12 }}
+        />
+        <Botao
+          titulo="Salvar alterações"
+          variante="sucesso"
+          icone="checkmark"
+          onPress={() => { salvar(); }}
+          carregando={salvando}
+          disabled={!form.alterado}
+          dicaDeAcessibilidade={form.alterado ? undefined : 'Faça uma alteração para poder salvar'}
+          estilo={{ flex: 1.7, marginTop: 0, paddingHorizontal: 12 }}
+        />
+      </View>
 
       <ModalConfirmacao
         visivel={confirmandoSaida}
