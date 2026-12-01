@@ -152,20 +152,18 @@ export function EdicaoComprovante({
         <Botao
           titulo="Cancelar"
           variante="neutro"
-          icone="close"
           onPress={pedirSaida}
           disabled={salvando}
-          estilo={{ flex: 1, marginTop: 0, paddingHorizontal: 12 }}
+          estilo={{ flex: 1, marginTop: 0, paddingHorizontal: 8 }}
         />
         <Botao
           titulo="Salvar alterações"
           variante="sucesso"
-          icone="checkmark"
           onPress={() => { salvar(); }}
           carregando={salvando}
           disabled={!form.alterado}
           dicaDeAcessibilidade={form.alterado ? undefined : 'Faça uma alteração para poder salvar'}
-          estilo={{ flex: 1.7, marginTop: 0, paddingHorizontal: 12 }}
+          estilo={{ flex: 1.8, marginTop: 0, paddingHorizontal: 8 }}
         />
       </View>
 

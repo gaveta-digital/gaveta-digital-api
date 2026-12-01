@@ -13,7 +13,14 @@ import { fontes } from '../theme/fontes';
 // sem sombra.
 const VARIANTES = {
   primario: { fundo: cores.primaria, texto: '#FFFFFF', sombra: sombras.botaoPrimario },
-  sucesso: { fundo: cores.sucesso, texto: '#FFFFFF', sombra: sombras.botaoSucesso },
+  // Desabilitado fica cinza, claramente inativo (em vez de um verde apagado).
+  sucesso: {
+    fundo: cores.sucesso,
+    texto: '#FFFFFF',
+    sombra: sombras.botaoSucesso,
+    fundoDesabilitado: cores.borda,
+    textoDesabilitado: cores.textoSecundario,
+  },
   // Editar, no Detalhe do comprovante: azul, sem sombra.
   primarioPlano: {
     fundo: cores.primaria,
@@ -63,6 +70,9 @@ export function Botao({
 }) {
   const estaDesabilitado = disabled || carregando;
   const visual = VARIANTES[variante] || VARIANTES.primario;
+  const inativo = disabled && !carregando && Boolean(visual.fundoDesabilitado);
+  const fundo = inativo ? visual.fundoDesabilitado : visual.fundo;
+  const corTexto = inativo ? visual.textoDesabilitado : visual.texto;
 
   return (
     <Pressable
@@ -74,7 +84,7 @@ export function Botao({
       accessibilityState={{ disabled: estaDesabilitado, busy: carregando }}
       style={({ pressed }) => [
         {
-          backgroundColor: visual.fundo,
+          backgroundColor: fundo,
           minHeight: 58,
           paddingVertical: 16,
           paddingHorizontal: 20,
@@ -82,9 +92,9 @@ export function Botao({
           alignItems: 'center',
           justifyContent: 'center',
           marginTop: 12,
-          opacity: estaDesabilitado ? 0.6 : pressed ? 0.9 : 1,
+          opacity: inativo ? 1 : estaDesabilitado ? 0.6 : pressed ? 0.9 : 1,
           ...(visual.borda ? { borderWidth: 1, borderColor: visual.borda } : null),
-          ...visual.sombra,
+          ...(inativo ? null : visual.sombra),
         },
         estilo,
       ]}
@@ -93,10 +103,10 @@ export function Botao({
         <ActivityIndicator color={visual.texto} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {icone ? <Ionicons name={icone} size={(visual.tamanho || 17) + 3} color={visual.texto} /> : null}
+          {icone ? <Ionicons name={icone} size={(visual.tamanho || 17) + 3} color={corTexto} /> : null}
           <Text
             style={{
-              color: visual.texto,
+              color: corTexto,
               fontFamily: visual.fonte || fontes.titulo,
               fontSize: visual.tamanho || 17,
               lineHeight: visual.linha || 25.5,
