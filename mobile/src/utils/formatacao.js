@@ -38,6 +38,22 @@ export function formatarData(valor) {
   return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
 }
 
+const MESES_ABREVIADOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+// "2026-11-15" -> "15 Nov 2026", com o mês em português (Fev, Abr, Mai, Ago, Set, Out
+// e Dez são diferentes do inglês). Devolve '' quando a data não existe.
+export function formatarDataCurta(valor) {
+  const numerica = formatarData(valor);
+
+  if (!numerica) {
+    return '';
+  }
+
+  const [dia, mes, ano] = numerica.split('/');
+
+  return `${Number(dia)} ${MESES_ABREVIADOS[Number(mes) - 1]} ${ano}`;
+}
+
 export function valorDigitadoParaNumero(valor) {
   if (typeof valor !== 'string' && typeof valor !== 'number') {
     return null;
