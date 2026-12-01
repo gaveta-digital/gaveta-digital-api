@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import DetalheComprovante from '../../app/comprovante/[id]';
 import { AvisoProvider } from '../../src/context/AvisoContext';
@@ -181,7 +182,7 @@ describe('Tela de Detalhe do Comprovante', () => {
     test('comprovante completo não mostra a dica de dados faltando', async () => {
       await abrir();
 
-      expect(screen.queryByText(/Alguns dados não foram identificados/)).toBeNull();
+      expect(screen.queryByText(/Alguns dados estão em branco/)).toBeNull();
     });
 
     test('sem data, estabelecimento, valor e observações: mostra o que falta e a dica para completar', async () => {
@@ -192,18 +193,18 @@ describe('Tela de Detalhe do Comprovante', () => {
       await render(<AvisoProvider><DetalheComprovante /></AvisoProvider>);
       await screen.findByText('Alimentação');
 
-      expect(screen.getByText('Estabelecimento não identificado')).toBeTruthy();
-      expect(screen.getByText('Valor não identificado')).toBeTruthy();
-      expect(screen.getByText('Não identificada')).toBeTruthy();
+      expect(screen.getByText('Estabelecimento não informado')).toBeTruthy();
+      expect(screen.getByText('Valor não informado')).toBeTruthy();
+      expect(screen.getByText('Não informada')).toBeTruthy();
       expect(screen.queryByText('Observações')).toBeNull();
-      expect(screen.getByText('Alguns dados não foram identificados. Toque em Editar para completar.')).toBeTruthy();
+      expect(screen.getByText('Alguns dados estão em branco. Toque em Editar para completar.')).toBeTruthy();
     });
 
     test('um só campo faltando já mostra a dica', async () => {
       await abrir({ ...COMPROVANTE, data: null });
 
-      expect(screen.getByText('Não identificada')).toBeTruthy();
-      expect(screen.getByText(/Alguns dados não foram identificados/)).toBeTruthy();
+      expect(screen.getByText('Não informada')).toBeTruthy();
+      expect(screen.getByText(/Alguns dados estão em branco/)).toBeTruthy();
     });
 
     test('estabelecimento só com espaços conta como não identificado', async () => {
@@ -211,7 +212,7 @@ describe('Tela de Detalhe do Comprovante', () => {
       categoriaService.listar.mockResolvedValue({ data: CATEGORIAS });
       await render(<AvisoProvider><DetalheComprovante /></AvisoProvider>);
 
-      expect(await screen.findByText('Estabelecimento não identificado')).toBeTruthy();
+      expect(await screen.findByText('Estabelecimento não informado')).toBeTruthy();
     });
 
     test('categoria que não está na lista do usuário aparece como "Sem categoria"', async () => {
@@ -241,7 +242,7 @@ describe('Tela de Detalhe do Comprovante', () => {
     test('dado que falta é lido como "não identificado", não como vazio', async () => {
       await abrir({ ...COMPROVANTE, data: null });
 
-      expect(screen.getByLabelText('Data: Não identificada')).toBeTruthy();
+      expect(screen.getByLabelText('Data: Não informada')).toBeTruthy();
     });
 
     test('a foto avisa que abre em tela cheia', async () => {
@@ -442,6 +443,74 @@ describe('Tela de Detalhe do Comprovante', () => {
       expect(await screen.findByText('Sem conexão com o servidor.')).toBeTruthy();
       expect(screen.getByText('Editar Comprovante')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Salvar alterações' }).props.accessibilityState.disabled).toBe(false);
+    });
+
+    test('na edição, campo vazio NÃO é atribuído à IA: sem "A IA não leu" nem "Não identificado"', async () => {
+      comprovanteService.detalhar.mockResolvedValue(respostaComprovante({ ...COMPROVANTE, estabelecimento: null, data: null, valor: null }));
+      categoriaService.listar.mockResolvedValue({ data: CATEGORIAS });
+      await render(<AvisoProvider><DetalheComprovante /></AvisoProvider>);
+      await screen.findByText('Alimentação');
+      await fireEvent.press(screen.getByRole('button', { name: 'Editar' }));
+      await screen.findByText('Editar Comprovante');
+
+      expect(screen.queryByText(/A IA não leu/)).toBeNull();
+      expect(screen.queryByText('Não identificado')).toBeNull();
+    });
+
+    test('apagar o nome na edição não faz o app dizer que a IA não leu o campo', async () => {
+      await abrirEdicao();
+
+      await fireEvent.changeText(screen.getByLabelText('Estabelecimento'), '');
+
+      expect(screen.queryByText(/A IA não leu/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' }).props.accessibilityState.disabled).toBe(false);
+    });
+
+    test('depois de salvar com o nome apagado, o Detalhe fala "não informado" e não culpa a IA', async () => {
+      comprovanteService.atualizar.mockResolvedValueOnce(respostaComprovante({ ...COMPROVANTE, estabelecimento: null }));
+      await abrirEdicao();
+      await fireEvent.changeText(screen.getByLabelText('Estabelecimento'), '');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      expect(await screen.findByText('Estabelecimento não informado')).toBeTruthy();
+      expect(screen.queryByText(/IA/)).toBeNull();
+      expect(comprovanteService.atualizar).toHaveBeenCalledWith('comp-1', { estabelecimento: null });
+    });
+
+    describe('teclado', () => {
+      let mostrar;
+      let esconder;
+
+      beforeEach(() => {
+        jest.spyOn(Keyboard, 'addListener').mockImplementation((evento, funcao) => {
+          if (/Show$/.test(evento)) mostrar = funcao;
+          if (/Hide$/.test(evento)) esconder = funcao;
+          return { remove: jest.fn() };
+        });
+      });
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      test('a tela rola até o campo em uso (ajuste automático do teclado)', async () => {
+        await abrirEdicao();
+
+        expect(screen.getByTestId('rolagem-da-edicao').props.automaticallyAdjustKeyboardInsets).toBe(true);
+      });
+
+      test('com o teclado aberto, os botões do rodapé somem; ao fechar, voltam', async () => {
+        await abrirEdicao();
+        expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeTruthy();
+
+        await act(async () => { mostrar(); });
+        expect(screen.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull();
+
+        await act(async () => { esconder(); });
+        expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeTruthy();
+      });
     });
   });
 });
