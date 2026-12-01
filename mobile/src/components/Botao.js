@@ -11,6 +11,22 @@ import { fontes } from '../theme/fontes';
 const VARIANTES = {
   primario: { fundo: cores.primaria, texto: '#FFFFFF', sombra: sombras.botaoPrimario },
   sucesso: { fundo: cores.sucesso, texto: '#FFFFFF', sombra: sombras.botaoSucesso },
+  // Os dois botões do Detalhe do comprovante (Figma): Editar (azul) e Excluir (rosa).
+  primarioPlano: {
+    fundo: cores.primaria,
+    texto: '#FFFFFF',
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
+  perigoSuave: {
+    fundo: cores.perigoFundo,
+    texto: cores.perigo,
+    borda: cores.perigoBorda,
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
   perigoContorno: {
     fundo: cores.cartao,
     texto: cores.perigo,
