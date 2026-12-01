@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAviso } from '../context/AvisoContext';
 import { useFormComprovante } from '../hooks/useFormComprovante';
+import { useTecladoVisivel } from '../hooks/useTecladoVisivel';
 import { comprovanteService } from '../services/comprovanteService';
 import { cores } from '../theme';
 import { campoDaMensagemDeComprovante, hojeEmFortaleza } from '../utils/comprovante';
@@ -17,6 +18,9 @@ import { ModalConfirmacao } from './ModalConfirmacao';
 // Edição do comprovante dentro do Detalhe. Os botões ficam fixos no rodapé, sempre ao
 // alcance (inclusive com o teclado aberto), e "Salvar alterações" só fica ativo quando
 // há alguma mudança. A foto é menor que no Detalhe, para sobrar espaço ao formulário.
+// Com o teclado aberto os botões somem e a tela rola até o campo em uso, para o teclado
+// nunca cobrir o que está sendo digitado. Não usa o destaque "a IA não leu": ele só faz
+// sentido na Revisão, logo depois da leitura; aqui um campo vazio é escolha da pessoa.
 export function EdicaoComprovante({
   comprovante,
   categorias,
@@ -31,6 +35,7 @@ export function EdicaoComprovante({
   const { mostrarAviso } = useAviso();
   const insets = useSafeAreaInsets();
   const form = useFormComprovante(comprovante);
+  const tecladoVisivel = useTecladoVisivel();
   const ocupadoRef = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState('');
@@ -96,10 +101,7 @@ export function EdicaoComprovante({
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: cores.fundoTela }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: cores.fundoTela }}>
       <CabecalhoTela
         titulo="Editar Comprovante"
         subtitulo="Corrija os dados e salve"
@@ -108,10 +110,12 @@ export function EdicaoComprovante({
       />
 
       <ScrollView
+        testID="rolagem-da-edicao"
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 16, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
         <FotoComprovante
@@ -125,7 +129,6 @@ export function EdicaoComprovante({
           valores={form.valores}
           aoMudar={form.alterar}
           erros={form.erros}
-          destacar={form.destacar}
           categorias={categorias}
           desabilitado={salvando}
           dataMaxima={hojeEmFortaleza()}
@@ -137,6 +140,7 @@ export function EdicaoComprovante({
         {erroGeral ? <Mensagem texto={erroGeral} tipo="erro" estilo={{ marginVertical: 0 }} /> : null}
       </ScrollView>
 
+      {tecladoVisivel ? null : (
       <View
         style={{
           flexDirection: 'row',
@@ -166,6 +170,7 @@ export function EdicaoComprovante({
           estilo={{ flex: 1.8, marginTop: 0, paddingHorizontal: 8 }}
         />
       </View>
+      )}
 
       <ModalConfirmacao
         visivel={confirmandoSaida}
@@ -178,6 +183,6 @@ export function EdicaoComprovante({
         }}
         aoCancelar={() => setConfirmandoSaida(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }

@@ -98,7 +98,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
 
         <View
           accessible
-          accessibilityLabel={temValor ? `Valor: ${formatarMoeda(comprovante.valor)}` : 'Valor não identificado'}
+          accessibilityLabel={temValor ? `Valor: ${formatarMoeda(comprovante.valor)}` : 'Valor não informado'}
           style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 18 }}
         >
           {temValor ? (
@@ -120,7 +120,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
             </>
           ) : (
             <Text style={{ fontFamily: fontes.textoMedio, fontSize: 16, lineHeight: 24, color: COR_APOIO }}>
-              Valor não identificado
+              Valor não informado
             </Text>
           )}
         </View>
@@ -137,7 +137,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
             color: estabelecimento ? cores.textoPrincipal : COR_APOIO,
           }}
         >
-          {estabelecimento || 'Estabelecimento não identificado'}
+          {estabelecimento || 'Estabelecimento não informado'}
         </Text>
       </View>
 
@@ -149,7 +149,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
           rotulo="Data"
           valor={dataPorExtenso}
           vazio={!dataPorExtenso}
-          textoVazio="Não identificada"
+          textoVazio="Não informada"
         />
         {observacoes ? (
           <Linha icone="document-text-outline" rotulo="Observações" valor={observacoes} />
@@ -159,7 +159,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
       {faltaAlgo ? (
         <View
           accessible
-          accessibilityLabel="Alguns dados não foram identificados. Toque em Editar para completar."
+          accessibilityLabel="Alguns dados estão em branco. Toque em Editar para completar."
           style={{
             flexDirection: 'row',
             alignItems: 'flex-start',
@@ -172,7 +172,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
         >
           <Ionicons name="information-circle-outline" size={20} color={cores.primaria} />
           <Text style={{ flex: 1, fontFamily: fontes.textoMedio, fontSize: 14, lineHeight: 21, color: cores.primaria }}>
-            Alguns dados não foram identificados. Toque em Editar para completar.
+            Alguns dados estão em branco. Toque em Editar para completar.
           </Text>
         </View>
       ) : null}
