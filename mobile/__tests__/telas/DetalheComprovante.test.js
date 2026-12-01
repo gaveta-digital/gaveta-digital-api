@@ -85,8 +85,9 @@ describe('Tela de Detalhe do Comprovante', () => {
 
     expect(comprovanteService.detalhar).toHaveBeenCalledWith('comp-1');
     expect(screen.getByText('Restaurante Sabor & Arte')).toBeTruthy();
-    expect(screen.getByText('R$\u00a087,50')).toBeTruthy();
-    expect(screen.getByText('15 Nov 2026')).toBeTruthy();
+    expect(screen.getByLabelText('Valor: R$\u00a087,50')).toBeTruthy();
+    expect(screen.getByText('87,50')).toBeTruthy();
+    expect(screen.getByText('Domingo, 15 de novembro de 2026')).toBeTruthy();
     expect(screen.getByText('Alimentação')).toBeTruthy();
     expect(screen.getByText('Almoço de equipe com cliente.')).toBeTruthy();
 
@@ -168,17 +169,22 @@ describe('Tela de Detalhe do Comprovante', () => {
 
   describe('data e dados que faltam', () => {
     test.each([
-      ['2026-02-03', '3 Fev 2026'],
-      ['2026-09-15', '15 Set 2026'],
-      ['2026-12-31', '31 Dez 2026'],
-      ['2026-11-15', '15 Nov 2026'],
-    ])('a data %s aparece com o mês em português: %s', async (data, esperado) => {
+      ['2026-02-03', 'Terça-feira, 3 de fevereiro de 2026'],
+      ['2026-09-15', 'Terça-feira, 15 de setembro de 2026'],
+      ['2026-12-31', 'Quinta-feira, 31 de dezembro de 2026'],
+    ])('a data %s aparece por extenso, em português: %s', async (data, esperado) => {
       await abrir({ ...COMPROVANTE, data });
 
       expect(screen.getByText(esperado)).toBeTruthy();
     });
 
-    test('sem data, estabelecimento, valor e observações: mostra "Não identificada/o" e esconde Observações', async () => {
+    test('comprovante completo não mostra a dica de dados faltando', async () => {
+      await abrir();
+
+      expect(screen.queryByText(/Alguns dados não foram identificados/)).toBeNull();
+    });
+
+    test('sem data, estabelecimento, valor e observações: mostra o que falta e a dica para completar', async () => {
       comprovanteService.detalhar.mockResolvedValue(respostaComprovante({
         ...COMPROVANTE, estabelecimento: null, data: null, valor: null, observacoes: null,
       }));
@@ -186,15 +192,71 @@ describe('Tela de Detalhe do Comprovante', () => {
       await render(<AvisoProvider><DetalheComprovante /></AvisoProvider>);
       await screen.findByText('Alimentação');
 
+      expect(screen.getByText('Estabelecimento não identificado')).toBeTruthy();
+      expect(screen.getByText('Valor não identificado')).toBeTruthy();
       expect(screen.getByText('Não identificada')).toBeTruthy();
-      expect(screen.getAllByText('Não identificado')).toHaveLength(2);
       expect(screen.queryByText('Observações')).toBeNull();
+      expect(screen.getByText('Alguns dados não foram identificados. Toque em Editar para completar.')).toBeTruthy();
+    });
+
+    test('um só campo faltando já mostra a dica', async () => {
+      await abrir({ ...COMPROVANTE, data: null });
+
+      expect(screen.getByText('Não identificada')).toBeTruthy();
+      expect(screen.getByText(/Alguns dados não foram identificados/)).toBeTruthy();
+    });
+
+    test('estabelecimento só com espaços conta como não identificado', async () => {
+      comprovanteService.detalhar.mockResolvedValue(respostaComprovante({ ...COMPROVANTE, estabelecimento: '   ' }));
+      categoriaService.listar.mockResolvedValue({ data: CATEGORIAS });
+      await render(<AvisoProvider><DetalheComprovante /></AvisoProvider>);
+
+      expect(await screen.findByText('Estabelecimento não identificado')).toBeTruthy();
     });
 
     test('categoria que não está na lista do usuário aparece como "Sem categoria"', async () => {
       await abrir({ ...COMPROVANTE, categoriaId: 'de-outro' });
 
       expect(screen.getByText('Sem categoria')).toBeTruthy();
+    });
+
+    test('valores grandes ficam legíveis, com separador de milhar', async () => {
+      await abrir({ ...COMPROVANTE, valor: 1234567.5 });
+
+      expect(screen.getByText('1.234.567,50')).toBeTruthy();
+    });
+  });
+
+  describe('acessibilidade', () => {
+    test('valor, data e categoria têm nome acessível completo, e o estabelecimento é um título', async () => {
+      await abrir();
+
+      expect(screen.getByLabelText('Valor: R$\u00a087,50')).toBeTruthy();
+      expect(screen.getByLabelText('Data: Domingo, 15 de novembro de 2026')).toBeTruthy();
+      expect(screen.getByLabelText('Categoria: Alimentação')).toBeTruthy();
+      expect(screen.getByLabelText('Observações: Almoço de equipe com cliente.')).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Restaurante Sabor & Arte' })).toBeTruthy();
+    });
+
+    test('dado que falta é lido como "não identificado", não como vazio', async () => {
+      await abrir({ ...COMPROVANTE, data: null });
+
+      expect(screen.getByLabelText('Data: Não identificada')).toBeTruthy();
+    });
+
+    test('a foto avisa que abre em tela cheia', async () => {
+      await abrir();
+
+      const foto = screen.getByRole('button', { name: 'Ampliar foto do comprovante' });
+      expect(foto.props.accessibilityHint).toBe('Abre a foto em tela cheia');
+      expect(screen.getByText('Ampliar')).toBeTruthy();
+    });
+
+    test('os textos de apoio têm contraste suficiente (#757575 ou mais escuro em fundo branco)', async () => {
+      await abrir();
+
+      const cor = [].concat(screen.getByText('Data').props.style).flat().reduce((a, b) => ({ ...a, ...b }), {}).color;
+      expect(cor).toBe('#757575');
     });
   });
 
