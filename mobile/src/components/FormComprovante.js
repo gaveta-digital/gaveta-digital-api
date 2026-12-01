@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { cores } from '../theme';
-import { fontes } from '../theme/fontes';
 import { formatarData } from '../utils/formatacao';
 import {
   LIMITE_ESTABELECIMENTO,
@@ -84,7 +82,6 @@ export function FormComprovante({
               placeholder="0,00"
               keyboardType="decimal-pad"
               editable={!desabilitado}
-              style={{ fontFamily: fontes.titulo, fontSize: 18, color: cores.textoPrincipal, fontVariant: ['tabular-nums'] }}
             />
           </View>
         </View>
