@@ -38,14 +38,14 @@ export function formatarData(valor) {
   return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
 }
 
-const DIAS_DA_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const MESES = [
   'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-// "2026-11-15" -> "Domingo, 15 de novembro de 2026". Fácil de ler de relance e sem
-// abreviações. Devolve '' quando a data não existe.
+// "2026-11-15" -> "15 de novembro de 2026". Sem abreviações e sem dia da semana, que é
+// ruído num comprovante e faz a data quebrar em duas linhas. Devolve '' quando a data
+// não existe.
 export function formatarDataPorExtenso(valor) {
   const numerica = formatarData(valor);
 
@@ -54,10 +54,8 @@ export function formatarDataPorExtenso(valor) {
   }
 
   const [dia, mes, ano] = numerica.split('/').map(Number);
-  const diaDaSemana = DIAS_DA_SEMANA[new Date(ano, mes - 1, dia, 12).getDay()];
-  const texto = `${diaDaSemana}, ${dia} de ${MESES[mes - 1]} de ${ano}`;
 
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+  return `${dia} de ${MESES[mes - 1]} de ${ano}`;
 }
 
 export function valorDigitadoParaNumero(valor) {
