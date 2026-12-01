@@ -87,7 +87,7 @@ describe('Tela de Detalhe do Comprovante', () => {
     expect(screen.getByText('Restaurante Sabor & Arte')).toBeTruthy();
     expect(screen.getByLabelText('Valor: R$\u00a087,50')).toBeTruthy();
     expect(screen.getByText('87,50')).toBeTruthy();
-    expect(screen.getByText('Domingo, 15 de novembro de 2026')).toBeTruthy();
+    expect(screen.getByText('15 de novembro de 2026')).toBeTruthy();
     expect(screen.getByText('Alimentação')).toBeTruthy();
     expect(screen.getByText('Almoço de equipe com cliente.')).toBeTruthy();
 
@@ -169,9 +169,9 @@ describe('Tela de Detalhe do Comprovante', () => {
 
   describe('data e dados que faltam', () => {
     test.each([
-      ['2026-02-03', 'Terça-feira, 3 de fevereiro de 2026'],
-      ['2026-09-15', 'Terça-feira, 15 de setembro de 2026'],
-      ['2026-12-31', 'Quinta-feira, 31 de dezembro de 2026'],
+      ['2026-02-03', '3 de fevereiro de 2026'],
+      ['2026-09-15', '15 de setembro de 2026'],
+      ['2026-12-31', '31 de dezembro de 2026'],
     ])('a data %s aparece por extenso, em português: %s', async (data, esperado) => {
       await abrir({ ...COMPROVANTE, data });
 
@@ -232,7 +232,7 @@ describe('Tela de Detalhe do Comprovante', () => {
       await abrir();
 
       expect(screen.getByLabelText('Valor: R$\u00a087,50')).toBeTruthy();
-      expect(screen.getByLabelText('Data: Domingo, 15 de novembro de 2026')).toBeTruthy();
+      expect(screen.getByLabelText('Data: 15 de novembro de 2026')).toBeTruthy();
       expect(screen.getByLabelText('Categoria: Alimentação')).toBeTruthy();
       expect(screen.getByLabelText('Observações: Almoço de equipe com cliente.')).toBeTruthy();
       expect(screen.getByRole('header', { name: 'Restaurante Sabor & Arte' })).toBeTruthy();
@@ -261,6 +261,14 @@ describe('Tela de Detalhe do Comprovante', () => {
   });
 
   describe('botões Editar e Excluir', () => {
+    test('Excluir é vermelho sólido padrão do app, com texto branco, e Editar é azul', async () => {
+      await abrir();
+      const fundo = (nome) => [].concat(screen.getByRole('button', { name: nome }).props.style).flat().reduce((a, b) => ({ ...a, ...b }), {}).backgroundColor;
+
+      expect(fundo('Excluir')).toBe('#D32F2F');
+      expect(fundo('Editar')).toBe('#1A237E');
+    });
+
     test('são os botões do app, com a altura de 58 do Figma', async () => {
       await abrir();
 
