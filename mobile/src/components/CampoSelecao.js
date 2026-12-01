@@ -13,6 +13,7 @@ export function CampoSelecao({
   valor,
   placeholder,
   icone = 'chevron-down',
+  esquerda,
   erro,
   dica,
   destaque = false,
@@ -38,6 +39,7 @@ export function CampoSelecao({
           { justifyContent: 'space-between', opacity: desabilitado ? 0.6 : pressed ? 0.85 : 1 },
         ]}
       >
+        {esquerda}
         <Text
           numberOfLines={1}
           style={{

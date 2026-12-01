@@ -122,4 +122,46 @@ describe('CampoTexto', () => {
 
     expect(estiloDaCaixa().borderColor).toBe(cores.erroBordaCampo);
   });
+
+  describe('campo em uso (foco)', () => {
+    test('ao focar, a borda e o ícone ficam azul-marinho; ao sair, voltam ao normal', async () => {
+      await render(<CampoTexto label="Nome" iconeEsquerda="person-outline" value="" onChangeText={() => {}} />);
+
+      expect(estiloDaCaixa().borderColor).toBe(cores.borda);
+
+      await fireEvent(screen.getByLabelText('Nome'), 'focus');
+      expect(estiloDaCaixa().borderColor).toBe(cores.primaria);
+
+      await fireEvent(screen.getByLabelText('Nome'), 'blur');
+      expect(estiloDaCaixa().borderColor).toBe(cores.borda);
+    });
+
+    test('os eventos de foco continuam chegando a quem usa o campo', async () => {
+      const aoFocar = jest.fn();
+      const aoSair = jest.fn();
+      await render(<CampoTexto label="Nome" value="" onChangeText={() => {}} onFocus={aoFocar} onBlur={aoSair} />);
+
+      await fireEvent(screen.getByLabelText('Nome'), 'focus');
+      await fireEvent(screen.getByLabelText('Nome'), 'blur');
+
+      expect(aoFocar).toHaveBeenCalledTimes(1);
+      expect(aoSair).toHaveBeenCalledTimes(1);
+    });
+
+    test('o erro vale mais que o foco', async () => {
+      await render(<CampoTexto label="Nome" erro="Erro" value="" onChangeText={() => {}} />);
+
+      await fireEvent(screen.getByLabelText('Nome'), 'focus');
+
+      expect(estiloDaCaixa().borderColor).toBe(cores.perigo);
+    });
+  });
+
+  test('campo de várias linhas tem altura máxima: o texto longo rola por dentro e não cresce para trás do teclado', async () => {
+    await render(<CampoTexto label="Nome" multilinha value="" onChangeText={() => {}} />);
+    const estilo = [].concat(screen.getByLabelText('Nome').props.style).flat().reduce((a, b) => ({ ...a, ...b }), {});
+
+    expect(estilo.minHeight).toBe(100);
+    expect(estilo.maxHeight).toBe(160);
+  });
 });

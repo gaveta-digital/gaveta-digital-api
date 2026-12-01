@@ -29,22 +29,25 @@ export function RotuloCampo({ texto }) {
 }
 
 // Estilo da caixa do campo. Prioridade da borda: erro (vermelha), erro de
-// credencial, destaque (ciano, "complete este campo") e a borda normal.
-export function estiloDaCaixaDoCampo({ erro, destacarErro = false, destaque = false, multilinha = false }) {
+// credencial, campo em uso (azul-marinho, como no Figma), destaque (ciano, "complete
+// este campo") e a borda normal.
+export function estiloDaCaixaDoCampo({ erro, destacarErro = false, destaque = false, multilinha = false, focado = false }) {
   const corBorda = erro
     ? cores.perigo
     : destacarErro
       ? cores.erroBordaCampo
-      : destaque
-        ? cores.destaque
-        : cores.borda;
+      : focado
+        ? cores.primaria
+        : destaque
+          ? cores.destaque
+          : cores.borda;
 
   return {
     flexDirection: 'row',
     alignItems: multilinha ? 'flex-start' : 'center',
     gap: 10,
     minHeight: multilinha ? 100 : 52,
-    backgroundColor: destaque && !erro ? FUNDO_DESTAQUE : cores.campoFundo,
+    backgroundColor: destaque && !erro ? FUNDO_DESTAQUE : focado ? cores.cartao : cores.campoFundo,
     borderWidth: 1,
     borderColor: corBorda,
     borderRadius: raios.campo,
