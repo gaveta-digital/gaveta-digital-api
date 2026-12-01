@@ -38,6 +38,19 @@ describe('Botao', () => {
     expect(aoTocar).not.toHaveBeenCalled();
   });
 
+  test('Salvar (sucesso) desabilitado fica cinza; habilitado, verde; carregando, verde', async () => {
+    const fundo = () => [].concat(screen.getByRole('button', { name: 'X' }).props.style).flat().reduce((a, b) => ({ ...a, ...b }), {}).backgroundColor;
+
+    const { rerender } = await render(<Botao titulo="X" variante="sucesso" disabled onPress={() => {}} />);
+    expect(fundo()).toBe('#E0E0E0');
+
+    await rerender(<Botao titulo="X" variante="sucesso" onPress={() => {}} />);
+    expect(fundo()).toBe('#2E7D32');
+
+    await rerender(<Botao titulo="X" variante="sucesso" carregando onPress={() => {}} />);
+    expect(fundo()).toBe('#2E7D32');
+  });
+
   test.each([
     ['perigo', '#D32F2F'],
     ['primarioPlano', '#1A237E'],

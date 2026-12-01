@@ -362,7 +362,14 @@ describe('Tela de Detalhe do Comprovante', () => {
 
       expect(estiloDe('Cancelar').backgroundColor).toBe('#FFFFFF');
       expect(estiloDe('Cancelar').borderColor).toBe('#E0E0E0');
+      await fireEvent.changeText(screen.getByLabelText('Estabelecimento'), 'Outro');
       expect(estiloDe('Salvar alterações').backgroundColor).toBe('#2E7D32');
+    });
+
+    test('Salvar desabilitado fica cinza, claramente inativo (não um verde apagado)', async () => {
+      await abrirEdicao();
+
+      expect(estiloDe('Salvar alterações').backgroundColor).toBe('#E0E0E0');
     });
 
     test('Salvar alterações começa desabilitado, com a dica de por quê, e habilita ao mudar algo', async () => {
@@ -414,12 +421,15 @@ describe('Tela de Detalhe do Comprovante', () => {
       expect(comprovanteService.atualizar).not.toHaveBeenCalled();
     });
 
-    test('o campo de valor usa o mesmo estilo do Detalhe: escuro, sem azul nem fonte de código', async () => {
+    test('o campo de valor tem a mesma fonte e o mesmo tamanho dos outros campos', async () => {
       await abrirEdicao();
-      const estilo = [].concat(screen.getByLabelText('Valor (R$)').props.style).flat().reduce((a, b) => ({ ...a, ...b }), {});
+      const estiloDoCampo = (rotulo) => [].concat(screen.getByLabelText(rotulo).props.style).flat().reduce((a, b) => ({ ...a, ...b }), {});
 
-      expect(estilo.color).toBe('#212121');
-      expect(estilo.fontFamily).toBe('DMSans_700Bold');
+      const valor = estiloDoCampo('Valor (R$)');
+      const estabelecimento = estiloDoCampo('Estabelecimento');
+      expect(valor.fontFamily).toBe(estabelecimento.fontFamily);
+      expect(valor.fontSize).toBe(estabelecimento.fontSize);
+      expect(valor.color).toBe(estabelecimento.color);
     });
 
     test('falha ao salvar: mostra o erro, continua editando e o botão volta a funcionar', async () => {
