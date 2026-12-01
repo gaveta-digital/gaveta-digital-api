@@ -1,124 +1,81 @@
 import { Text, View } from 'react-native';
-import { cores, espacamentos, raios, sombras } from '../theme';
+import { cores, raios, sombras } from '../theme';
 import { fontes } from '../theme/fontes';
-import { formatarData, formatarMoeda } from '../utils/formatacao';
+import { formatarDataCurta, formatarMoeda } from '../utils/formatacao';
 
-function formatarDataDetalhe(valor) {
-  const dataNumerica = formatarData(valor);
-  if (!dataNumerica) return 'Não identificada';
+const rotulo = {
+  fontFamily: fontes.textoForte,
+  fontSize: 11,
+  lineHeight: 16.5,
+  color: cores.textoSecundario,
+  textTransform: 'uppercase',
+};
 
-  const [dia, mes, ano] = dataNumerica.split('/');
-  const data = new Date(Number(ano), Number(mes) - 1, Number(dia), 12);
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(data);
-}
-
+// Cartão com os dados do comprovante, nas medidas do frame "Detalhe do comprovante"
+// do Figma: estabelecimento em destaque com o valor à direita, data, chip da
+// categoria e, se houver, as observações separadas por uma linha.
 export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
-  const valorFormatado = comprovante?.valor !== null && comprovante?.valor !== undefined
-    ? formatarMoeda(comprovante.valor)
-    : 'Não identificado';
-
-  const dataFormatada = formatarDataDetalhe(comprovante?.data);
+  const temValor = comprovante?.valor !== null && comprovante?.valor !== undefined;
+  const data = formatarDataCurta(comprovante?.data);
 
   return (
     <View
       style={{
         flex: 1,
-        marginTop: espacamentos.md,
+        marginTop: 16,
         backgroundColor: cores.cartao,
-        borderRadius: raios.cartao,
-        paddingHorizontal: espacamentos.xl,
-        paddingVertical: espacamentos.xl,
-        ...sombras.leve,
+        borderRadius: raios.cartaoGrande,
+        padding: 24,
+        ...sombras.item,
       }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: espacamentos.sm,
-        }}
-      >
-        <Text
-          style={{
-            flex: 1,
-            fontFamily: fontes.textoMedio,
-            fontSize: 10,
-            color: cores.textoSecundario,
-            textTransform: 'uppercase',
-          }}
-        >
-          Estabelecimento
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+        <Text style={[rotulo, { flex: 1 }]}>Estabelecimento</Text>
         <Text
           style={{
             fontFamily: fontes.numero,
-            fontSize: 18,
+            fontSize: 20,
+            lineHeight: 33,
             color: cores.primaria,
+            marginTop: -11,
+            marginBottom: -6,
           }}
           numberOfLines={1}
         >
-          {valorFormatado}
+          {temValor ? formatarMoeda(comprovante.valor) : 'Não identificado'}
         </Text>
       </View>
 
       <Text
         style={{
-          marginTop: espacamentos.xs,
+          marginTop: 4,
           fontFamily: fontes.titulo,
-          fontSize: 17,
-          lineHeight: 23,
+          fontSize: 21,
+          lineHeight: 31.5,
           color: cores.textoPrincipal,
         }}
         numberOfLines={2}
       >
-        {comprovante.estabelecimento || 'Não identificado'}
+        {comprovante?.estabelecimento || 'Não identificado'}
       </Text>
 
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'flex-start',
-          marginTop: espacamentos.lg,
-        }}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16, marginTop: 14 }}>
         <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontFamily: fontes.textoMedio,
-              fontSize: 10,
-              color: cores.textoSecundario,
-              textTransform: 'uppercase',
-            }}
-          >
-            Data
-          </Text>
+          <Text style={rotulo}>Data</Text>
           <Text
             style={{
               marginTop: 4,
-              fontFamily: fontes.texto,
-              fontSize: 13,
-              color: cores.textoPrincipal,
+              fontFamily: fontes.textoMedio,
+              fontSize: 15,
+              lineHeight: 22.5,
+              color: cores.textoCorpo,
             }}
           >
-            {dataFormatada}
+            {data || 'Não identificada'}
           </Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              fontFamily: fontes.textoMedio,
-              fontSize: 10,
-              color: cores.textoSecundario,
-              textTransform: 'uppercase',
-            }}
-          >
-            Categoria
-          </Text>
+          <Text style={rotulo}>Categoria</Text>
           <View
             style={{
               alignSelf: 'flex-start',
@@ -130,11 +87,7 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
             }}
           >
             <Text
-              style={{
-                fontFamily: fontes.textoNegrito,
-                fontSize: 11,
-                color: cores.primaria,
-              }}
+              style={{ fontFamily: fontes.textoForte, fontSize: 13, lineHeight: 19.5, color: cores.primaria }}
               numberOfLines={1}
             >
               {nomeCategoria || 'Sem categoria'}
@@ -143,31 +96,15 @@ export function CartaoDetalheComprovante({ comprovante, nomeCategoria }) {
         </View>
       </View>
 
-      {comprovante.observacoes ? (
-        <View
-          style={{
-            marginTop: espacamentos.lg,
-            paddingTop: espacamentos.lg,
-            borderTopWidth: 1,
-            borderTopColor: cores.bordaSuave,
-          }}
-        >
+      {comprovante?.observacoes ? (
+        <View style={{ marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: cores.bordaSuave }}>
+          <Text style={rotulo}>Observações</Text>
           <Text
             style={{
-              fontFamily: fontes.textoMedio,
-              fontSize: 10,
-              color: cores.textoSecundario,
-              textTransform: 'uppercase',
-            }}
-          >
-            Observações
-          </Text>
-          <Text
-            style={{
-              marginTop: espacamentos.xs,
+              marginTop: 6,
               fontFamily: fontes.texto,
-              fontSize: 13,
-              lineHeight: 19,
+              fontSize: 14.5,
+              lineHeight: 21.75,
               color: cores.textoCorpo,
             }}
           >

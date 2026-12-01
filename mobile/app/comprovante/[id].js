@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Botao } from '../../src/components/Botao';
 import { CabecalhoTela } from '../../src/components/CabecalhoTela';
 import { Carregando } from '../../src/components/Carregando';
 import { CartaoDetalheComprovante } from '../../src/components/CartaoDetalheComprovante';
@@ -14,8 +15,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useAviso } from '../../src/context/AvisoContext';
 import { categoriaService } from '../../src/services/categoriaService';
 import { comprovanteService } from '../../src/services/comprovanteService';
-import { cores, espacamentos, raios } from '../../src/theme';
-import { fontes } from '../../src/theme/fontes';
+import { cores, espacamentos } from '../../src/theme';
 import {
   extrairCategorias,
   extrairComprovante,
@@ -44,17 +44,19 @@ export default function DetalheComprovante() {
 
   const alturaImagem = Math.round(Math.min(Math.max(height * 0.25, 150), 260));
 
+  const excluindoRef = useRef(false);
   const montadoRef = useRef(true);
   useEffect(() => () => { montadoRef.current = false; }, []);
 
   const cabecalhosImagem = token ? { Authorization: `Bearer ${token}` } : {};
   const urlImagem = comprovanteService.imagem(id);
 
+  // 404: o comprovante não existe (ou foi removido). Avisa com o aviso do app e volta
+  // para a lista.
   const avisarNaoEncontrado = useCallback(() => {
-    Alert.alert('Comprovante não encontrado', 'O comprovante não existe ou foi removido.', [
-      { text: 'OK', onPress: () => router.replace('/') },
-    ]);
-  }, []);
+    mostrarAviso('Comprovante não encontrado', 'erro');
+    router.replace('/');
+  }, [mostrarAviso]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -86,6 +88,8 @@ export default function DetalheComprovante() {
   useEffect(() => { carregar(); }, [carregar]);
 
   async function executarExclusao() {
+    if (excluindoRef.current) return;
+    excluindoRef.current = true;
     setExcluindo(true);
     setErroExcluir(null);
     try {
@@ -103,6 +107,7 @@ export default function DetalheComprovante() {
       }
       setErroExcluir(mensagemDeErro(e));
     } finally {
+      excluindoRef.current = false;
       if (montadoRef.current) setExcluindo(false);
     }
   }
@@ -161,8 +166,8 @@ export default function DetalheComprovante() {
             style={{ flex: 1 }}
             contentContainerStyle={{
               flexGrow: 1,
-              paddingHorizontal: espacamentos.xl,
-              paddingTop: espacamentos.md,
+              paddingHorizontal: 24,
+              paddingTop: 20,
               paddingBottom: espacamentos.md,
             }}
             showsVerticalScrollIndicator={false}
@@ -188,63 +193,36 @@ export default function DetalheComprovante() {
 
           <View
             style={{
-              paddingHorizontal: espacamentos.xl,
+              paddingHorizontal: 24,
               paddingTop: espacamentos.sm,
               paddingBottom: insets.bottom + espacamentos.md,
               flexDirection: 'row',
-              gap: espacamentos.sm,
+              gap: 12,
             }}
           >
-            <Pressable
+            <Botao
+              titulo="Editar"
+              variante="primarioPlano"
               onPress={() => setEditando(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Editar"
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: 44,
-                borderRadius: raios.botaoVoltar,
-                backgroundColor: cores.primaria,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: pressed ? 0.85 : 1,
-              })}
-            >
-              <Text style={{ fontFamily: fontes.titulo, fontSize: 13, color: '#FFFFFF' }}>
-                Editar
-              </Text>
-            </Pressable>
-
-            <Pressable
+              disabled={excluindo}
+              estilo={{ flex: 1, marginTop: 0 }}
+            />
+            <Botao
+              titulo="Excluir"
+              variante="perigoSuave"
               onPress={() => setConfirmandoExclusao(true)}
               disabled={excluindo}
-              accessibilityRole="button"
-              accessibilityLabel="Excluir"
-              accessibilityState={{ busy: excluindo, disabled: excluindo }}
-              style={({ pressed }) => ({
-                flex: 1,
-                minHeight: 44,
-                borderRadius: raios.botaoVoltar,
-                borderWidth: 1,
-                borderColor: cores.perigoBorda,
-                backgroundColor: cores.perigoFundo,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: excluindo ? 0.6 : pressed ? 0.85 : 1,
-              })}
-            >
-              <Text style={{ fontFamily: fontes.titulo, fontSize: 13, color: cores.perigo }}>
-                {excluindo ? 'Excluindo…' : 'Excluir'}
-              </Text>
-            </Pressable>
+              estilo={{ flex: 1, marginTop: 0 }}
+            />
           </View>
 
           <ModalConfirmacao
             visivel={confirmandoExclusao}
-            titulo="Excluir comprovante?"
-            descricao="Esta ação é permanente. A foto e os dados deste comprovante serão apagados."
+            titulo="Excluir este comprovante?"
+            descricao="Esta ação não poderá ser desfeita."
             textoConfirmar="Excluir"
             carregando={excluindo}
-            aoConfirmar={executarExclusao}
+            aoConfirmar={() => { executarExclusao(); }}
             aoCancelar={() => setConfirmandoExclusao(false)}
           />
 
