@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -182,6 +180,7 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
       >
         <FotoDoComprovante id={comprovante.id} token={token} />
 
@@ -288,10 +287,7 @@ export default function Revisao() {
   }, [carregar]);
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: cores.fundoTela }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: cores.fundoTela }}>
       {/* O gesto de voltar do iOS fica desligado: voltar passa pela confirmação. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       <StatusBar style="light" />
@@ -315,7 +311,7 @@ export default function Revisao() {
           )}
         </>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
