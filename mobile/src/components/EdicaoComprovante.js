@@ -3,7 +3,7 @@ import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAviso } from '../context/AvisoContext';
 import { useFormComprovante } from '../hooks/useFormComprovante';
-import { useTecladoVisivel } from '../hooks/useTecladoVisivel';
+import { useRolagemComTeclado } from '../hooks/useRolagemComTeclado';
 import { comprovanteService } from '../services/comprovanteService';
 import { cores } from '../theme';
 import { campoDaMensagemDeComprovante, hojeEmFortaleza } from '../utils/comprovante';
@@ -18,8 +18,8 @@ import { ModalConfirmacao } from './ModalConfirmacao';
 // Edição do comprovante dentro do Detalhe. Os botões ficam fixos no rodapé, sempre ao
 // alcance (inclusive com o teclado aberto), e "Salvar alterações" só fica ativo quando
 // há alguma mudança. A foto é menor que no Detalhe, para sobrar espaço ao formulário.
-// Com o teclado aberto os botões somem e a tela rola até o campo em uso, para o teclado
-// nunca cobrir o que está sendo digitado. Não usa o destaque "a IA não leu": ele só faz
+// Com o teclado aberto os botões somem e a tela rola até o campo em uso
+// (useRolagemComTeclado), para o teclado nunca cobrir o que está sendo digitado. Não usa o destaque "a IA não leu": ele só faz
 // sentido na Revisão, logo depois da leitura; aqui um campo vazio é escolha da pessoa.
 export function EdicaoComprovante({
   comprovante,
@@ -35,7 +35,7 @@ export function EdicaoComprovante({
   const { mostrarAviso } = useAviso();
   const insets = useSafeAreaInsets();
   const form = useFormComprovante(comprovante);
-  const tecladoVisivel = useTecladoVisivel();
+  const { propsDaRolagem, tecladoVisivel, espacoDoTeclado, aoFocarBloco } = useRolagemComTeclado();
   const ocupadoRef = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [erroGeral, setErroGeral] = useState('');
@@ -110,12 +110,12 @@ export function EdicaoComprovante({
       />
 
       <ScrollView
+        {...propsDaRolagem}
         testID="rolagem-da-edicao"
         style={{ flex: 1 }}
-        contentContainerStyle={{ gap: 16, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 24 }}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 24 + espacoDoTeclado }}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="none"
         showsVerticalScrollIndicator={false}
       >
         <FotoComprovante
@@ -132,6 +132,7 @@ export function EdicaoComprovante({
           categorias={categorias}
           desabilitado={salvando}
           dataMaxima={hojeEmFortaleza()}
+          aoFocarBloco={aoFocarBloco}
         />
 
         {temErroDeCampo ? (

@@ -494,10 +494,32 @@ describe('Tela de Detalhe do Comprovante', () => {
         jest.restoreAllMocks();
       });
 
-      test('a tela rola até o campo em uso (ajuste automático do teclado)', async () => {
+      test('a rolagem é controlada pelo hook (mede a rolagem) e não pelo ajuste automático do iOS', async () => {
+        await abrirEdicao();
+        const rolagem = screen.getByTestId('rolagem-da-edicao');
+
+        expect(rolagem.props.automaticallyAdjustKeyboardInsets).toBeFalsy();
+        expect(typeof rolagem.props.onScroll).toBe('function');
+        expect(typeof rolagem.props.onLayout).toBe('function');
+      });
+
+      test('com o teclado aberto no iOS, abre espaço embaixo do conteúdo para rolar acima dele', async () => {
+        await abrirEdicao();
+        const espaco = () => [].concat(screen.getByTestId('rolagem-da-edicao').props.contentContainerStyle).flat().reduce((a, b) => ({ ...a, ...b }), {}).paddingBottom;
+        expect(espaco()).toBe(24);
+
+        await act(async () => { mostrar({ endCoordinates: { height: 336 } }); });
+        expect(espaco()).toBe(24 + 336);
+
+        await act(async () => { esconder(); });
+        expect(espaco()).toBe(24);
+      });
+
+      test('arrastar a tela NÃO fecha o teclado: dá para rolar com ele aberto', async () => {
         await abrirEdicao();
 
-        expect(screen.getByTestId('rolagem-da-edicao').props.automaticallyAdjustKeyboardInsets).toBe(true);
+        expect(screen.getByTestId('rolagem-da-edicao').props.keyboardDismissMode).toBe('none');
+        expect(screen.getByTestId('rolagem-da-edicao').props.keyboardShouldPersistTaps).toBe('handled');
       });
 
       test('com o teclado aberto, os botões do rodapé somem; ao fechar, voltam', async () => {

@@ -20,6 +20,7 @@ import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAviso } from '../../src/context/AvisoContext';
 import { useFormComprovante } from '../../src/hooks/useFormComprovante';
+import { useRolagemComTeclado } from '../../src/hooks/useRolagemComTeclado';
 import { categoriaService } from '../../src/services/categoriaService';
 import { comprovanteService } from '../../src/services/comprovanteService';
 import { cores, espacamentos } from '../../src/theme';
@@ -79,6 +80,7 @@ function FotoDoComprovante({ id, token }) {
 function ConteudoDaRevisao({ comprovante, categorias, token }) {
   const { mostrarAviso } = useAviso();
   const form = useFormComprovante(comprovante);
+  const { propsDaRolagem, espacoDoTeclado, aoFocarBloco } = useRolagemComTeclado();
   const ocupadoRef = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [descartando, setDescartando] = useState(false);
@@ -177,10 +179,11 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
       />
 
       <ScrollView
-        contentContainerStyle={estilos.conteudo}
+        {...propsDaRolagem}
+        testID="rolagem-da-revisao"
+        contentContainerStyle={[estilos.conteudo, { paddingBottom: 40 + espacoDoTeclado }]}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="none"
       >
         <FotoDoComprovante id={comprovante.id} token={token} />
 
@@ -191,6 +194,7 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
           destacar={form.destacar}
           categorias={categorias}
           desabilitado={ocupado}
+          aoFocarBloco={aoFocarBloco}
         />
 
         {temErroDeCampo ? (

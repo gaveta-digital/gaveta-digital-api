@@ -211,6 +211,18 @@ describe('Tela de Revisão', () => {
     });
   });
 
+  describe('teclado', () => {
+    test('a rolagem acompanha o campo em uso e arrastar a tela não fecha o teclado', async () => {
+      await abrir();
+
+      const rolagem = screen.getByTestId('rolagem-da-revisao');
+      expect(rolagem.props.automaticallyAdjustKeyboardInsets).toBeFalsy();
+      expect(typeof rolagem.props.onScroll).toBe('function');
+      expect(rolagem.props.keyboardDismissMode).toBe('none');
+      expect(rolagem.props.keyboardShouldPersistTaps).toBe('handled');
+    });
+  });
+
   describe('Salvar no Histórico', () => {
     test('sem nenhuma correção, não envia nada: só confirma, avisa e volta para a lista', async () => {
       await abrir();
