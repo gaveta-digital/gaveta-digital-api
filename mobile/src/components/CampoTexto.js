@@ -41,10 +41,10 @@ export function CampoTexto({
         {prefixo ? (
           <Text
             style={{
-              fontFamily: fontes.numero,
-              fontSize: 14,
-              lineHeight: 21,
-              color: cores.primaria,
+              fontFamily: fontes.subtitulo,
+              fontSize: 16,
+              lineHeight: 24,
+              color: cores.textoFiltro,
               alignSelf: 'center',
               marginRight: -2,
             }}

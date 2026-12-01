@@ -15,11 +15,11 @@ export function RotuloCampo({ texto }) {
     <Text
       style={{
         fontFamily: fontes.textoForte,
-        fontSize: 11,
-        lineHeight: 16.5,
+        fontSize: 12,
+        lineHeight: 18,
         letterSpacing: 0.8,
         textTransform: 'uppercase',
-        color: cores.textoSecundario,
+        color: cores.textoFiltro,
         marginBottom: 7,
       }}
     >

@@ -84,7 +84,7 @@ export function FormComprovante({
               placeholder="0,00"
               keyboardType="decimal-pad"
               editable={!desabilitado}
-              style={{ fontFamily: fontes.numero, fontSize: 16, color: cores.primaria }}
+              style={{ fontFamily: fontes.titulo, fontSize: 18, color: cores.textoPrincipal, fontVariant: ['tabular-nums'] }}
             />
           </View>
         </View>

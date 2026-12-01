@@ -30,6 +30,16 @@ const VARIANTES = {
     linha: 24,
     sombra: {},
   },
+  // Cancelar e ações que não são destrutivas: fundo branco, borda cinza e texto escuro.
+  neutro: {
+    fundo: cores.cartao,
+    texto: cores.textoCorpo,
+    borda: cores.borda,
+    fonte: fontes.subtitulo,
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
   perigoContorno: {
     fundo: cores.cartao,
     texto: cores.perigo,
@@ -48,6 +58,7 @@ export function Botao({
   disabled = false,
   variante = 'primario',
   icone,
+  dicaDeAcessibilidade,
   estilo,
 }) {
   const estaDesabilitado = disabled || carregando;
@@ -59,6 +70,7 @@ export function Botao({
       disabled={estaDesabilitado}
       accessibilityRole="button"
       accessibilityLabel={titulo}
+      accessibilityHint={dicaDeAcessibilidade}
       accessibilityState={{ disabled: estaDesabilitado, busy: carregando }}
       style={({ pressed }) => [
         {
