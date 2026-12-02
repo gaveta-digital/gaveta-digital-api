@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,6 +20,7 @@ import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { useAuth } from '../../src/context/AuthContext';
 import { useAviso } from '../../src/context/AvisoContext';
 import { useFormComprovante } from '../../src/hooks/useFormComprovante';
+import { useRolagemComTeclado } from '../../src/hooks/useRolagemComTeclado';
 import { categoriaService } from '../../src/services/categoriaService';
 import { comprovanteService } from '../../src/services/comprovanteService';
 import { cores, espacamentos } from '../../src/theme';
@@ -81,6 +80,7 @@ function FotoDoComprovante({ id, token }) {
 function ConteudoDaRevisao({ comprovante, categorias, token }) {
   const { mostrarAviso } = useAviso();
   const form = useFormComprovante(comprovante);
+  const { propsDaRolagem, espacoDoTeclado, aoFocarBloco } = useRolagemComTeclado();
   const ocupadoRef = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [descartando, setDescartando] = useState(false);
@@ -179,9 +179,11 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
       />
 
       <ScrollView
-        contentContainerStyle={estilos.conteudo}
+        {...propsDaRolagem}
+        testID="rolagem-da-revisao"
+        contentContainerStyle={[estilos.conteudo, { paddingBottom: 40 + espacoDoTeclado }]}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode="none"
       >
         <FotoDoComprovante id={comprovante.id} token={token} />
 
@@ -192,6 +194,7 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
           destacar={form.destacar}
           categorias={categorias}
           desabilitado={ocupado}
+          aoFocarBloco={aoFocarBloco}
         />
 
         {temErroDeCampo ? (
@@ -288,10 +291,7 @@ export default function Revisao() {
   }, [carregar]);
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: cores.fundoTela }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: cores.fundoTela }}>
       {/* O gesto de voltar do iOS fica desligado: voltar passa pela confirmação. */}
       <Stack.Screen options={{ gestureEnabled: false }} />
       <StatusBar style="light" />
@@ -315,7 +315,7 @@ export default function Revisao() {
           )}
         </>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

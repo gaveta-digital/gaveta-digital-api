@@ -202,6 +202,7 @@ export default function DetalheComprovante() {
           >
             <Botao
               titulo="Editar"
+              icone="create-outline"
               variante="primarioPlano"
               onPress={() => setEditando(true)}
               disabled={excluindo}
@@ -209,7 +210,8 @@ export default function DetalheComprovante() {
             />
             <Botao
               titulo="Excluir"
-              variante="perigoSuave"
+              icone="trash-outline"
+              variante="perigo"
               onPress={() => setConfirmandoExclusao(true)}
               disabled={excluindo}
               estilo={{ flex: 1, marginTop: 0 }}

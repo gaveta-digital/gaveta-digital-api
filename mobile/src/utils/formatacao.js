@@ -38,20 +38,24 @@ export function formatarData(valor) {
   return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
 }
 
-const MESES_ABREVIADOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MESES = [
+  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+];
 
-// "2026-11-15" -> "15 Nov 2026", com o mês em português (Fev, Abr, Mai, Ago, Set, Out
-// e Dez são diferentes do inglês). Devolve '' quando a data não existe.
-export function formatarDataCurta(valor) {
+// "2026-11-15" -> "15 de novembro de 2026". Sem abreviações e sem dia da semana, que é
+// ruído num comprovante e faz a data quebrar em duas linhas. Devolve '' quando a data
+// não existe.
+export function formatarDataPorExtenso(valor) {
   const numerica = formatarData(valor);
 
   if (!numerica) {
     return '';
   }
 
-  const [dia, mes, ano] = numerica.split('/');
+  const [dia, mes, ano] = numerica.split('/').map(Number);
 
-  return `${Number(dia)} ${MESES_ABREVIADOS[Number(mes) - 1]} ${ano}`;
+  return `${dia} de ${MESES[mes - 1]} de ${ano}`;
 }
 
 export function valorDigitadoParaNumero(valor) {

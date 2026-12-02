@@ -292,3 +292,74 @@ describe('FormComprovante', () => {
     expect(within(modal).getByText('Transporte')).toBeTruthy();
   });
 });
+
+describe('FormComprovante e a rolagem do teclado', () => {
+  const layout = (y, height) => ({ nativeEvent: { layout: { x: 0, y, width: 300, height } } });
+
+  async function montar() {
+    const aoFocarBloco = jest.fn();
+    await render(
+      <FormComprovante
+        valores={{ estabelecimento: 'A', data: '', valor: '', categoriaId: 'c1', observacoes: '' }}
+        aoMudar={() => {}}
+        categorias={CATEGORIAS}
+        aoFocarBloco={aoFocarBloco}
+      />
+    );
+    return aoFocarBloco;
+  }
+
+  test('focar o estabelecimento, o valor e as observações avisa a tela, com a posição do bloco', async () => {
+    const aoFocarBloco = await montar();
+
+    await fireEvent(screen.getByLabelText('Estabelecimento'), 'focus');
+    await fireEvent(screen.getByLabelText('Valor (R$)'), 'focus');
+    await fireEvent(screen.getByLabelText('Observações (opcional)'), 'focus');
+
+    expect(aoFocarBloco).toHaveBeenCalledTimes(3);
+    aoFocarBloco.mock.calls.forEach(([bloco]) => {
+      expect(bloco).toEqual({ y: expect.any(Number), altura: expect.any(Number) });
+    });
+  });
+
+  test('sem o callback, focar um campo não quebra', async () => {
+    await render(
+      <FormComprovante
+        valores={{ estabelecimento: 'A', data: '', valor: '', categoriaId: 'c1', observacoes: '' }}
+        aoMudar={() => {}}
+        categorias={CATEGORIAS}
+      />
+    );
+
+    await fireEvent(screen.getByLabelText('Estabelecimento'), 'focus');
+
+    expect(screen.getByLabelText('Estabelecimento')).toBeTruthy();
+  });
+
+  test('o bloco informado usa a posição medida pelo layout (raiz + card)', async () => {
+    const aoFocarBloco = jest.fn();
+    await render(
+      <FormComprovante
+        valores={{ estabelecimento: 'A', data: '', valor: '', categoriaId: 'c1', observacoes: '' }}
+        aoMudar={() => {}}
+        categorias={CATEGORIAS}
+        aoFocarBloco={aoFocarBloco}
+      />
+    );
+    const campo = screen.getByLabelText('Observações (opcional)');
+    // sobe pela árvore até quem tem onLayout (o card) e depois até a raiz do formulário
+    let no = campo;
+    const comLayout = [];
+    while (no) {
+      if (no.props && typeof no.props.onLayout === 'function') comLayout.push(no);
+      no = no.parent;
+    }
+    expect(comLayout.length).toBeGreaterThanOrEqual(2);
+    await fireEvent(comLayout.at(-1), 'layout', layout(200, 480)); // raiz do formulário
+    await fireEvent(comLayout[0], 'layout', layout(316, 140)); // card das observações
+
+    await fireEvent(campo, 'focus');
+
+    expect(aoFocarBloco).toHaveBeenCalledWith({ y: 516, altura: 140 });
+  });
+});
