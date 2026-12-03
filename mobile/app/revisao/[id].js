@@ -6,7 +6,6 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +14,7 @@ import { CabecalhoTela } from '../../src/components/CabecalhoTela';
 import { Carregando } from '../../src/components/Carregando';
 import { ErroConexao } from '../../src/components/ErroConexao';
 import { FormComprovante } from '../../src/components/FormComprovante';
+import { FotoComprovante, VisualizadorImagem } from '../../src/components/FotoComprovante';
 import { Mensagem } from '../../src/components/Mensagem';
 import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { useAuth } from '../../src/context/AuthContext';
@@ -25,7 +25,7 @@ import { categoriaService } from '../../src/services/categoriaService';
 import { comprovanteService } from '../../src/services/comprovanteService';
 import { cores, espacamentos } from '../../src/theme';
 import { fontes } from '../../src/theme/fontes';
-import { campoDaMensagemDeComprovante } from '../../src/utils/comprovante';
+import { camposNaoIdentificados, campoDaMensagemDeComprovante } from '../../src/utils/comprovante';
 import {
   extrairCategorias,
   extrairComprovante,
@@ -47,32 +47,28 @@ function irParaALista() {
   router.replace('/');
 }
 
-function FotoDoComprovante({ id, token }) {
-  const [falhou, setFalhou] = useState(false);
+// Foto do recibo com o selo da IA por cima. Tocar na foto abre em tela cheia (o recibo
+// costuma ser comprido e a faixa de 190 px o corta). O selo diz a verdade sobre a leitura:
+// verde quando a IA leu tudo; ciano ("A IA não leu tudo") quando algum campo ficou vazio.
+function FotoDoComprovante({ id, token, leuTudo }) {
+  const [ampliada, setAmpliada] = useState(false);
+  const uri = comprovanteService.imagem(id);
+  const cabecalhos = { Authorization: `Bearer ${token}` };
+  const texto = leuTudo ? 'Dados extraídos via IA' : 'A IA não leu tudo';
 
   return (
-    <View style={estilos.foto}>
-      {falhou ? (
-        <View style={estilos.fotoIndisponivel} accessibilityLabel="Foto do comprovante indisponível">
-          <Ionicons name="image-outline" size={36} color={cores.textoSecundario} />
-          <Text style={estilos.textoFotoIndisponivel}>Foto indisponível</Text>
-        </View>
-      ) : (
-        <Image
-          source={{
-            uri: comprovanteService.imagem(id),
-            headers: { Authorization: `Bearer ${token}` },
-          }}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          accessibilityLabel="Foto do comprovante"
-          onError={() => setFalhou(true)}
-        />
-      )}
-      <View style={estilos.selo} accessible accessibilityLabel="Dados extraídos via IA">
-        <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-        <Text style={estilos.textoSelo}>Dados extraídos via IA</Text>
+    <View>
+      <FotoComprovante uri={uri} cabecalhos={cabecalhos} altura={190} raio={20} aoAmpliar={() => setAmpliada(true)} />
+      <View
+        pointerEvents="none"
+        style={[estilos.selo, leuTudo ? estilos.seloLeuTudo : estilos.seloIncompleto]}
+        accessible
+        accessibilityLabel={texto}
+      >
+        <Ionicons name={leuTudo ? 'checkmark' : 'alert-circle-outline'} size={14} color={leuTudo ? '#FFFFFF' : cores.primaria} />
+        <Text style={[estilos.textoSelo, { color: leuTudo ? '#FFFFFF' : cores.primaria }]}>{texto}</Text>
       </View>
+      <VisualizadorImagem uri={uri} cabecalhos={cabecalhos} visivel={ampliada} aoFechar={() => setAmpliada(false)} />
     </View>
   );
 }
@@ -80,7 +76,7 @@ function FotoDoComprovante({ id, token }) {
 function ConteudoDaRevisao({ comprovante, categorias, token }) {
   const { mostrarAviso } = useAviso();
   const form = useFormComprovante(comprovante);
-  const { propsDaRolagem, espacoDoTeclado, aoFocarBloco } = useRolagemComTeclado();
+  const { propsDaRolagem, espacoDoTeclado, aoFocarBloco, rolarParaBloco } = useRolagemComTeclado();
   const ocupadoRef = useRef(false);
   const [salvando, setSalvando] = useState(false);
   const [descartando, setDescartando] = useState(false);
@@ -90,6 +86,11 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
   const [confirmandoSaida, setConfirmandoSaida] = useState(false);
 
   const ocupado = salvando || descartando;
+  const leuTudo = !Object.values(camposNaoIdentificados(comprovante)).some(Boolean);
+  // A cada tentativa de salvar com erro, a tela rola até o campo errado mais acima.
+  const campoParaRevelar = form.primeiroErro && form.falhas > 0
+    ? { campo: form.primeiroErro.campo, vez: form.falhas }
+    : undefined;
 
   // Voltar (seta ou botão do Android): com correções não salvas, confirma antes.
   const pedirSaida = useCallback(() => {
@@ -185,7 +186,7 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="none"
       >
-        <FotoDoComprovante id={comprovante.id} token={token} />
+        <FotoDoComprovante id={comprovante.id} token={token} leuTudo={leuTudo} />
 
         <FormComprovante
           valores={form.valores}
@@ -195,6 +196,8 @@ function ConteudoDaRevisao({ comprovante, categorias, token }) {
           categorias={categorias}
           desabilitado={ocupado}
           aoFocarBloco={aoFocarBloco}
+          campoParaRevelar={campoParaRevelar}
+          aoRevelarBloco={rolarParaBloco}
         />
 
         {temErroDeCampo ? (
@@ -326,23 +329,6 @@ const estilos = StyleSheet.create({
     paddingBottom: 40,
     paddingHorizontal: espacamentos.xxl,
   },
-  foto: {
-    height: 190,
-    borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#E0E0E0',
-  },
-  fotoIndisponivel: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  textoFotoIndisponivel: {
-    fontFamily: fontes.textoMedio,
-    fontSize: 13,
-    color: cores.textoFiltro,
-  },
   selo: {
     position: 'absolute',
     top: 14,
@@ -353,13 +339,18 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 12,
+  },
+  seloLeuTudo: {
     backgroundColor: 'rgba(46, 125, 50, 0.94)',
+  },
+  // Ciano, a cor de "complete este campo" dos campos que a IA não leu.
+  seloIncompleto: {
+    backgroundColor: 'rgba(92, 214, 235, 0.96)',
   },
   textoSelo: {
     fontFamily: fontes.titulo,
     fontSize: 13,
     lineHeight: 19.5,
-    color: '#FFFFFF',
   },
   botaoPrincipal: {
     marginTop: 0,
