@@ -39,7 +39,9 @@ function BotaoVoltar({ onPress }) {
 //   'linha'     (Detalhe do comprovante e Revisão do Recibo): botão de voltar e título
 //               lado a lado, com `subtitulo` opcional embaixo do título;
 //   'simples'   (Categorias, Lista): sem botão de voltar, com `subtitulo` e
-//               `acao` (ex.: "+ Nova categoria") à direita.
+//               `acao` (ex.: "+ Nova categoria") à direita;
+//   'centralizado' (Perfil): só o título, no meio, e bastante azul embaixo para o
+//               cartão branco da tela subir por cima dele.
 export function CabecalhoTela({
   titulo,
   subtitulo,
@@ -78,6 +80,19 @@ export function CabecalhoTela({
           </View>
         </View>
         {children}
+      </View>
+    );
+  }
+
+  if (variante === 'centralizado') {
+    return (
+      <View style={{ ...base, paddingBottom: 64, alignItems: 'center' }}>
+        <Text
+          accessibilityRole="header"
+          style={{ fontFamily: fontes.titulo, fontSize: 22, lineHeight: 33, color: '#FFFFFF', textAlign: 'center' }}
+        >
+          {titulo}
+        </Text>
       </View>
     );
   }
