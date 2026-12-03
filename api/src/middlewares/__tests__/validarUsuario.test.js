@@ -44,8 +44,18 @@ describe('Middleware validarUsuario (Zod)', () => {
             expect(res.status).toHaveBeenCalledWith(400);
         });
         
+        test('aceita ponto para abreviações (nome do meio abreviado)', () => {
+            ["Maria J. Silva", "J. Silva", "Ana M.", "Dr. João D'Ávila"].forEach((nome) => {
+                req.body = { nome, email: "a@a.com", senha: "Password1" };
+                validarUsuario(req, res, next);
+                expect(res.status).not.toHaveBeenCalled();
+                expect(req.body.nome).toBe(nome);
+                next.mockClear();
+            });
+        });
+
         test('rejeita números, símbolos proibidos, emojis, ausência, null, vazio e apenas espaços', () => {
-            const casos = ["Ana 123", null, undefined, "", "   ", 123, {}, [], "--", "''", "××", "÷÷", "Ana@", "Ana😀"];
+            const casos = ["Ana 123", null, undefined, "", "   ", 123, {}, [], "--", "''", "..", ". .", ".-'", "××", "÷÷", "Ana@", "Ana😀", "Ana_Maria", "Ana,"];
             casos.forEach((nome) => {
                 req.body = { nome, email: "a@a.com", senha: "Password1" };
                 validarUsuario(req, res, next);

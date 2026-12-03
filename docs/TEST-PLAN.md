@@ -95,7 +95,7 @@ Os cenários abaixo devem ser distribuídos entre as unidades que realmente impl
 
 ### Usuário — model, validadores, cadastro e login
 
-- Nome: aceitar 2 e 100 caracteres; rejeitar 1 e 101, números, tipos inválidos, ausência, `null`, vazio e apenas espaços. Cobrir trim, acentos, hífen e apóstrofo.
+- Nome: aceitar 2 e 100 caracteres; rejeitar 1 e 101, números, tipos inválidos, ausência, `null`, vazio e apenas espaços. Cobrir trim, acentos, hífen, apóstrofo e ponto (abreviações).
 - E-mail: validar formato, obrigatoriedade e tipo; normalizar espaços das pontas e maiúsculas tanto no cadastro quanto no login; rejeitar espaços internos.
 - Senha no cadastro: aceitar o mínimo de 8 caracteres com maiúscula, minúscula e número; rejeitar tamanho insuficiente ou requisito ausente. Não aplicar trim nem mudar letras.
 - Hash: verificar que o fluxo usa a dependência de hash e persiste seu resultado, não a senha original. Verificar que senha e hash não aparecem na resposta.
