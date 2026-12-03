@@ -1,157 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CabecalhoTela } from '../src/components/CabecalhoTela';
-import { Carregando } from '../src/components/Carregando';
-import { Cartao } from '../src/components/Cartao';
 import { CartaoMetrica } from '../src/components/CartaoMetrica';
 import { ErroConexao } from '../src/components/ErroConexao';
+import { EsqueletoDoResumo } from '../src/components/EsqueletoDoResumo';
+import { GastosPorCategoria } from '../src/components/GastosPorCategoria';
+import { ResumoSemGastos } from '../src/components/ResumoSemGastos';
+import { SeletorDeMes } from '../src/components/SeletorDeMes';
 import { comprovanteService } from '../src/services/comprovanteService';
-import { cores, espacamentos, raios } from '../src/theme';
-import { estiloDaCategoria } from '../src/theme/categorias';
-import { fontes } from '../src/theme/fontes';
+import { cores, espacamentos } from '../src/theme';
 import { mensagemDeErro } from '../src/utils/erros';
 import { formatarMoeda } from '../src/utils/formatacao';
-import { formatarMesAno, mesAnterior, mesPosterior } from '../src/utils/mes';
-import { calcularPercentual } from '../src/utils/resumoCalculos';
+import { mesAnterior, mesPosterior } from '../src/utils/mes';
 import {
   MENSAGEM_FORMATO_INVALIDO,
   RespostaFormatoInvalidoError,
   resumoValido,
 } from '../src/utils/resumoApi';
-
-// Seta do seletor desabilitada (frame "Resumo do mês - sem gastos" do Figma).
-const COR_SETA_DESABILITADA = 'rgba(255, 255, 255, 0.25)';
-
-function SetaDoSeletor({ simbolo, rotulo, desabilitada, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={desabilitada}
-      accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      hitSlop={8}
-      style={{ paddingHorizontal: 10 }}
-    >
-      <Text
-        style={{
-          fontFamily: fontes.textoForte,
-          fontSize: 24,
-          lineHeight: 36,
-          color: desabilitada ? COR_SETA_DESABILITADA : cores.destaque,
-        }}
-      >
-        {simbolo}
-      </Text>
-    </Pressable>
-  );
-}
-
-// Pílula do cabeçalho: ‹ Novembro 2026 ›
-function SeletorDeMes({ mes, anteriorDesabilitado, posteriorDesabilitado, onAnterior, onPosterior }) {
-  return (
-    <View
-      style={{
-        backgroundColor: cores.superficieSobrePrimaria,
-        borderRadius: raios.pilula,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
-    >
-      <SetaDoSeletor
-        simbolo="‹"
-        rotulo="Mês anterior"
-        desabilitada={anteriorDesabilitado}
-        onPress={onAnterior}
-      />
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ fontFamily: fontes.titulo, fontSize: 16, lineHeight: 24, color: '#FFFFFF' }}
-      >
-        {mes ? formatarMesAno(mes) : ' '}
-      </Text>
-      <SetaDoSeletor
-        simbolo="›"
-        rotulo="Próximo mês"
-        desabilitada={posteriorDesabilitado}
-        onPress={onPosterior}
-      />
-    </View>
-  );
-}
-
-// Uma categoria do cartão "Gastos por categoria": nome, valor com porcentagem e
-// barra na cor da categoria. A última linha tem o mesmo respiro embaixo do Figma.
-function BarraDaCategoria({ categoria, percentual, ultima }) {
-  const { cor } = estiloDaCategoria(categoria.nome);
-
-  return (
-    <View style={{ paddingTop: 18, paddingBottom: ultima ? 18 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: fontes.subtitulo, fontSize: 14, lineHeight: 21, color: cores.textoPrincipal }}>
-          {categoria.nome}
-        </Text>
-        <Text style={{ fontFamily: fontes.numero, fontSize: 13.5, lineHeight: 20.25, color: cores.primaria }}>
-          {formatarMoeda(categoria.total)} ({percentual}%)
-        </Text>
-      </View>
-      <View
-        style={{
-          marginTop: 6,
-          height: 10,
-          borderRadius: raios.barra,
-          backgroundColor: cores.trilha,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          style={{
-            height: 10,
-            width: `${percentual}%`,
-            borderRadius: raios.barra,
-            backgroundColor: cor,
-          }}
-        />
-      </View>
-    </View>
-  );
-}
-
-function CartaoSemGastos({ mes }) {
-  return (
-    <Cartao
-      preenchimento={0}
-      estilo={{ marginTop: espacamentos.xl, paddingHorizontal: espacamentos.xxl, paddingVertical: 48, alignItems: 'center' }}
-    >
-      <Text
-        style={{
-          fontFamily: fontes.titulo,
-          fontSize: 17,
-          lineHeight: 25.5,
-          color: cores.textoCorpo,
-          textAlign: 'center',
-        }}
-      >
-        Nenhum gasto neste mês
-      </Text>
-      <Text
-        style={{
-          fontFamily: fontes.texto,
-          fontSize: 14,
-          lineHeight: 21,
-          color: cores.textoSecundario,
-          textAlign: 'center',
-          marginTop: 6,
-        }}
-      >
-        Não há comprovantes registrados em {formatarMesAno(mes)}.
-      </Text>
-    </Cartao>
-  );
-}
 
 export default function Resumo() {
   const insets = useSafeAreaInsets();
@@ -162,6 +29,7 @@ export default function Resumo() {
   const [mesAtual, setMesAtual] = useState(null);
   const [resumo, setResumo] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState(null);
 
   // Descarta respostas de requisições antigas ao trocar de mês rapidamente.
@@ -171,11 +39,14 @@ export default function Resumo() {
   // "tentar de novo" repetir exatamente o mês que falhou.
   const mesAlvoRef = useRef(undefined);
 
-  const carregar = useCallback(async (mes) => {
+  // `silencioso` (puxar para atualizar): mantém os números na tela em vez de trocá-los
+  // pelo esqueleto de carregamento.
+  const carregar = useCallback(async (mes, { silencioso = false } = {}) => {
     idRequisicaoRef.current += 1;
     const idRequisicao = idRequisicaoRef.current;
     mesAlvoRef.current = mes;
-    setCarregando(true);
+    if (silencioso) setAtualizando(true);
+    else setCarregando(true);
     setErro(null);
     if (mes) setMesExibido(mes);
 
@@ -205,7 +76,10 @@ export default function Resumo() {
           : mensagemDeErro(erroCapturado)
       );
     } finally {
-      if (idRequisicao === idRequisicaoRef.current) setCarregando(false);
+      if (idRequisicao === idRequisicaoRef.current) {
+        setCarregando(false);
+        setAtualizando(false);
+      }
     }
   }, []);
 
@@ -219,67 +93,71 @@ export default function Resumo() {
     carregar(mesPosterior(mesExibido));
   }, [carregar, mesExibido]);
 
+  const irParaMesAtual = useCallback(() => {
+    carregar(mesAtualRef.current);
+  }, [carregar]);
+
   const tentarDeNovo = useCallback(() => {
     carregar(mesAlvoRef.current);
+  }, [carregar]);
+
+  const puxarParaAtualizar = useCallback(() => {
+    carregar(mesAlvoRef.current, { silencioso: true });
   }, [carregar]);
 
   const temMes = Boolean(mesExibido);
   const noMesAtual = temMes && mesExibido === mesAtual;
   const temGastos = Boolean(resumo && resumo.quantidade > 0);
+  const ocupado = carregando || atualizando;
 
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundoTela }}>
       <CabecalhoTela titulo="Resumo do Mês">
         <SeletorDeMes
           mes={mesExibido}
-          anteriorDesabilitado={!temMes || carregando}
-          posteriorDesabilitado={!temMes || carregando || noMesAtual}
+          anteriorDesabilitado={!temMes || ocupado}
+          posteriorDesabilitado={!temMes || ocupado || noMesAtual}
+          foraDoMesAtual={temMes && Boolean(mesAtual) && !noMesAtual}
           onAnterior={irParaMesAnterior}
           onPosterior={irParaMesPosterior}
+          onMesAtual={irParaMesAtual}
         />
       </CabecalhoTela>
 
       <ScrollView
+        testID="rolagem-do-resumo"
         contentContainerStyle={{ padding: espacamentos.xl, paddingBottom: espacamentos.xl + insets.bottom }}
+        refreshControl={<RefreshControl refreshing={atualizando} onRefresh={puxarParaAtualizar} tintColor={cores.primaria} />}
       >
         {erro ? (
           <ErroConexao tentarNovamente={tentarDeNovo} mensagem={erro} />
         ) : carregando ? (
-          <Carregando />
+          <EsqueletoDoResumo />
         ) : (
           <>
             <View style={{ flexDirection: 'row', gap: espacamentos.md }}>
               <CartaoMetrica
                 rotulo="Total gasto"
+                icone="wallet-outline"
                 valor={formatarMoeda(resumo?.total ?? 0)}
                 estilo={{ flex: 1 }}
               />
               <CartaoMetrica
                 rotulo="Comprovantes"
+                icone="receipt-outline"
                 valor={String(resumo?.quantidade ?? 0)}
                 estilo={{ flex: 1 }}
               />
             </View>
 
             {temGastos ? (
-              <Cartao estilo={{ marginTop: espacamentos.xl }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{ fontFamily: fontes.titulo, fontSize: 16, lineHeight: 24, color: cores.primaria }}
-                >
-                  Gastos por categoria
-                </Text>
-                {resumo.porCategoria.map((categoria, indice) => (
-                  <BarraDaCategoria
-                    key={categoria.categoriaId}
-                    categoria={categoria}
-                    percentual={calcularPercentual(categoria.total, resumo.total)}
-                    ultima={indice === resumo.porCategoria.length - 1}
-                  />
-                ))}
-              </Cartao>
+              <GastosPorCategoria categorias={resumo.porCategoria} total={resumo.total} />
             ) : (
-              <CartaoSemGastos mes={mesExibido} />
+              <ResumoSemGastos
+                mes={mesExibido}
+                noMesAtual={noMesAtual}
+                aoAdicionar={() => router.push('/captura')}
+              />
             )}
           </>
         )}
