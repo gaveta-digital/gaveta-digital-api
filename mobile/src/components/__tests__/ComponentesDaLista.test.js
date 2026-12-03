@@ -75,6 +75,14 @@ describe('CartaoResumoMes', () => {
     expect(aoAbrir).toHaveBeenCalledTimes(1);
   });
 
+  test('o cartão é mais escuro que o cabeçalho azul (e não um azul claro desbotado)', async () => {
+    await render(<CartaoResumoMes resumo={resumo} aoAbrir={() => {}} />);
+
+    const cartao = screen.getByRole('button');
+    // preto a 10% sobre o azul-marinho #1A237E dá #172071: um pouco mais escuro que o cabeçalho
+    expect(cartao).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.10)', borderRadius: 20 });
+  });
+
   test('o leitor de tela lê o resumo numa frase, no singular e no plural', async () => {
     const { rerender } = await render(<CartaoResumoMes resumo={resumo} aoAbrir={() => {}} />);
     expect(screen.getByLabelText('Resumo de Novembro 2026: total R$ 274,80, 4 comprovantes')).toBeTruthy();

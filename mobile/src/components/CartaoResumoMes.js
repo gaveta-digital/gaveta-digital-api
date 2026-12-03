@@ -5,6 +5,8 @@ import { fontes } from '../theme/fontes';
 import { formatarMoeda } from '../utils/formatacao';
 import { formatarMesAno } from '../utils/mes';
 
+export const FUNDO_DO_CARTAO = 'rgba(0, 0, 0, 0.10)';
+
 const rotulo = { fontFamily: fontes.textoMedio, fontSize: 12, lineHeight: 18, color: 'rgba(255, 255, 255, 0.8)' };
 const numero = {
   fontFamily: fontes.titulo,
@@ -14,17 +16,23 @@ const numero = {
   fontVariant: ['tabular-nums'],
 };
 
-// Cartão translúcido do resumo do mês, dentro do cabeçalho azul (frame da Lista do Figma):
-// total gasto, quantidade de comprovantes e o atalho para o Resumo por categoria. Mostra
-// carregamento e erro (com "Tentar de novo") no lugar dos números.
+// Cartão do resumo do mês, dentro do cabeçalho azul: total gasto, quantidade de comprovantes
+// e o atalho para o Resumo por categoria. Mostra carregamento e erro (com "Tentar de novo")
+// no lugar dos números.
+//
+// O fundo é o azul-marinho do cabeçalho levemente escurecido (preto a 10%, #172071), e não
+// branco translúcido como no Figma: o branco a 12% dava um azul-lavanda claro e desbotado
+// (#353D8D) que brigava com o cabeçalho. Com um pouco de preto, o cartão parece "encaixado"
+// nele e o texto ganha contraste (branco 14:1 e ciano 8,3:1, contra 9,5:1 e 5,6:1). Com
+// 18% (#151D67) ficou escuro demais.
 export function CartaoResumoMes({ resumo, carregando, erro, aoTentarDeNovo, aoAbrir }) {
   const moldura = {
     marginTop: 18,
     padding: 18,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: FUNDO_DO_CARTAO,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   };
 
   if (carregando) {
