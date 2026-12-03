@@ -12,7 +12,11 @@ function icone(nome) {
 export default function TabsLayout() {
   return (
     <Tabs tabBar={(props) => <BarraAbas {...props} />}>
-      <Tabs.Screen name="index" options={{ title: 'Comprovantes', tabBarIcon: icone('document-text-outline') }} />
+      {/* A Lista tem o próprio cabeçalho azul com a saudação: sem a barra de título padrão por cima. */}
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Comprovantes', tabBarIcon: icone('document-text-outline'), headerShown: false }}
+      />
       {/* A tela de Categorias tem o próprio cabeçalho azul (CabecalhoTela): sem a barra de título padrão por cima. */}
       <Tabs.Screen
         name="categorias"
