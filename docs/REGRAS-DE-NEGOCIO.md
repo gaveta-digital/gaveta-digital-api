@@ -18,7 +18,7 @@
 - Remover espaços no início e no fim antes de validar o tamanho e salvar.
 - Rejeitar campo ausente, `null`, string vazia e texto composto apenas por espaços.
 - Aceitar de 2 a 100 caracteres após remover espaços das extremidades.
-- Permitir letras, incluindo acentuadas, espaços, hífen e apóstrofo. Exigir pelo menos uma letra e rejeitar números e demais caracteres.
+- Permitir letras, incluindo acentuadas, espaços, hífen, apóstrofo e ponto (para abreviações, como `"Maria J. Silva"`). Exigir pelo menos uma letra e rejeitar números e demais caracteres.
 - Não exigir sobrenome e permitir que usuários diferentes tenham o mesmo nome.
 - Retornar `400 Bad Request` quando o nome não atender a essas regras.
 - O nome é solicitado no cadastro; a autenticação utiliza e-mail e senha.
@@ -29,10 +29,11 @@
 | ---------------------------------- | -------------------------------- |
 | `"Ana"`                            | Aceitar, sem exigir sobrenome.   |
 | `"João D'Ávila"` ou `"Anne-Marie"` | Aceitar.                         |
+| `"Maria J. Silva"`                 | Aceitar: ponto de abreviação.    |
 | `" Maria "`                        | Aceitar e salvar como `"Maria"`. |
 | `"Maria 2026"` ou `"123"`          | Rejeitar: contém números.        |
 | `"A"`                              | Rejeitar: menos de 2 caracteres. |
-| `"--"`                             | Rejeitar: não contém letra.      |
+| `"--"` ou `".."`                   | Rejeitar: não contém letra.      |
 | `null`, `""` ou `"   "`            | Rejeitar: nome não preenchido.   |
 | `123`, `true`, `[]` ou `{}`        | Rejeitar: não é string.          |
 

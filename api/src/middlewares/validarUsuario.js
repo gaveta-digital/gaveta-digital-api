@@ -1,6 +1,6 @@
 const { z } = require('zod');
 
-const caracteresPermitidos = /^[\p{L}\p{M} '-]+$/u;
+const caracteresPermitidos = /^[\p{L}\p{M} '.-]+$/u;
 const contemLetra = /\p{L}/u;
 const nomeSchema = z.string({
     required_error: "Nome é obrigatório",

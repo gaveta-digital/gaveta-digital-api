@@ -137,7 +137,8 @@ describe('validarNome', () => {
     ['101 caracteres', 'a'.repeat(101), 'Nome deve ter entre 2 e 100 caracteres.'],
     ['com número', 'Maria 2026', 'Nome contém caracteres inválidos.'],
     ['só números', '123', 'Nome contém caracteres inválidos.'],
-    ['com ponto', 'J. Silva', 'Nome contém caracteres inválidos.'],
+    ['com vírgula', 'Silva, J', 'Nome contém caracteres inválidos.'],
+    ['com arroba', 'Ana@', 'Nome contém caracteres inválidos.'],
     ['com underline', 'a_b', 'Nome contém caracteres inválidos.'],
     ['com emoji', 'Ana 😀', 'Nome contém caracteres inválidos.'],
     ['só hífens', '--', 'Nome deve conter pelo menos uma letra.'],
@@ -184,7 +185,9 @@ describe('mascararNomeCompleto', () => {
     ['Cauan ', 'Cauan '],
     ['Cauan\t\nRicardo', 'Cauan Ricardo'],
     ['Cauan2 Ricardo3', 'Cauan Ricardo'],
-    ['J. Silva', 'J Silva'],
+    ['J. Silva', 'J. Silva'],
+    ['Maria J. Silva', 'Maria J. Silva'],
+    ['Cauan, Ricardo;', 'Cauan Ricardo'],
     ['Ana 😀 Maria', 'Ana Maria'],
     ['João D’Ávila', "João D'Ávila"],
     ['Anne-Marie Dupont', 'Anne-Marie Dupont'],
@@ -219,6 +222,8 @@ describe('validarNomeCompleto', () => {
     ['sobrenome de duas letras', 'Li Wu'],
     ['acentuado e apóstrofo', "João D'Ávila"],
     ['hífen', 'Anne-Marie Dupont'],
+    ['nome do meio abreviado, com ponto', 'Maria J. Silva'],
+    ['título com ponto', 'Dr. João Silva'],
     ['100 caracteres', `${'a'.repeat(49)} ${'b'.repeat(50)}`],
   ])('aceita: %s', (_descricao, nome) => {
     expect(validarNomeCompleto(nome)).toBeNull();
@@ -226,6 +231,8 @@ describe('validarNomeCompleto', () => {
 
   test.each([
     ['uma palavra só', 'Cauan', 'Informe nome e sobrenome.'],
+    ['sobrenome abreviado de uma letra', 'Maria S.', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
+    ['primeiro nome abreviado de uma letra', 'J. Silva', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
     ['uma palavra com espaços em volta', '  Cauan  ', 'Informe nome e sobrenome.'],
     ['"aa"', 'aa', 'Informe nome e sobrenome.'],
     ['sobrenome de uma letra', 'Cauan R', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
@@ -233,7 +240,8 @@ describe('validarNomeCompleto', () => {
     ['hífen solto como sobrenome', 'Cauan -', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
     ['partícula no fim', 'Ana e', 'Nome e sobrenome precisam ter pelo menos 2 letras.'],
     ['com número', 'Cauan Ricardo2', 'Nome contém caracteres inválidos.'],
-    ['com ponto', 'Cauan R. Silva', 'Nome contém caracteres inválidos.'],
+    ['com vírgula', 'Cauan, Silva', 'Nome contém caracteres inválidos.'],
+    ['só pontos', '..', 'Nome deve conter pelo menos uma letra.'],
     ['vazio', '', 'Nome é obrigatório.'],
     ['só espaços', '   ', 'Nome é obrigatório.'],
     ['1 letra', 'A', 'Informe nome e sobrenome.'],

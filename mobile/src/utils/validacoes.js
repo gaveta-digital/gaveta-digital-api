@@ -27,7 +27,7 @@ export function normalizarNome(valor) {
 
 // Máscara do campo "Nome completo", aplicada enquanto a pessoa digita ou cola:
 // - troca o apóstrofo tipográfico do iOS (’ ‘ ´ `) pelo comum, que a API aceita;
-// - tira o que não é letra, espaço, hífen ou apóstrofo (números, pontos, emoji);
+// - tira o que não é letra, espaço, hífen, apóstrofo ou ponto (números, emoji);
 // - junta espaços repetidos em um só e remove os do começo.
 // Um espaço no fim é mantido, para dar para digitar o sobrenome em seguida.
 export function mascararNomeCompleto(valor) {
@@ -38,7 +38,7 @@ export function mascararNomeCompleto(valor) {
   return valor
     .replace(/[\u2019\u2018\u00B4`]/g, "'")
     .replace(/\s+/g, ' ')
-    .replace(/[^\p{L}\p{M} '-]/gu, '')
+    .replace(/[^\p{L}\p{M} '.-]/gu, '')
     .replace(/ {2,}/g, ' ')
     .replace(/^ /, '')
     .slice(0, 100);
@@ -104,7 +104,7 @@ export function validarNome(valor) {
     return 'Nome deve ter entre 2 e 100 caracteres.';
   }
 
-  if (!/^[\p{L}\p{M} '-]+$/u.test(nome)) {
+  if (!/^[\p{L}\p{M} '.-]+$/u.test(nome)) {
     return 'Nome contém caracteres inválidos.';
   }
 
