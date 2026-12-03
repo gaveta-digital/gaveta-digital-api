@@ -54,6 +54,11 @@ function contarLetras(palavra) {
 // Souza", "João da Silva e Sá"), mas o primeiro e o último nome precisam de pelo
 // menos 2 letras cada.
 export function validarNomeCompleto(valor) {
+  // Uma letra só: "Informe nome e sobrenome" ajuda mais que a regra "entre 2 e 100 caracteres".
+  if (typeof valor === 'string' && /^\p{L}$/u.test(valor.trim())) {
+    return 'Informe nome e sobrenome.';
+  }
+
   const erroBase = validarNome(valor);
 
   if (erroBase) {
@@ -124,6 +129,22 @@ export function validarEmail(valor) {
   return null;
 }
 
+// Requisitos da senha no cadastro (REGRAS-DE-NEGOCIO, seção 1). A tela mostra a lista
+// enquanto a pessoa digita e `validarSenha` usa as mesmas regras, para os dois nunca divergirem.
+export const REQUISITOS_DA_SENHA = [
+  { id: 'tamanho', texto: '8 ou mais caracteres', atende: (valor) => valor.length >= 8 },
+  { id: 'maiuscula', texto: 'Uma letra maiúscula', atende: (valor) => /[A-Z]/.test(valor) },
+  { id: 'minuscula', texto: 'Uma letra minúscula', atende: (valor) => /[a-z]/.test(valor) },
+  { id: 'numero', texto: 'Um número', atende: (valor) => /[0-9]/.test(valor) },
+];
+
+// Cada requisito com `ok` (a senha digitada atende?). Senha que não é texto não atende nenhum.
+export function requisitosDaSenha(valor) {
+  const senha = typeof valor === 'string' ? valor : '';
+
+  return REQUISITOS_DA_SENHA.map(({ id, texto, atende }) => ({ id, texto, ok: atende(senha) }));
+}
+
 export function validarSenha(valor) {
   if (typeof valor !== 'string') {
     return 'Senha inválida.';
@@ -133,12 +154,7 @@ export function validarSenha(valor) {
     return 'Senha é obrigatória.';
   }
 
-  if (
-    valor.length < 8
-    || !/[a-z]/.test(valor)
-    || !/[A-Z]/.test(valor)
-    || !/[0-9]/.test(valor)
-  ) {
+  if (!REQUISITOS_DA_SENHA.every(({ atende }) => atende(valor))) {
     return 'Senha deve ter no mínimo 8 caracteres, maiúscula, minúscula e número.';
   }
 

@@ -10,6 +10,8 @@ import {
   mesmoNome,
   validarNome,
   validarNomeCompleto,
+  REQUISITOS_DA_SENHA,
+  requisitosDaSenha,
   validarSenha,
   validarSenhaLogin,
 } from '../validacoes';
@@ -234,7 +236,9 @@ describe('validarNomeCompleto', () => {
     ['com ponto', 'Cauan R. Silva', 'Nome contém caracteres inválidos.'],
     ['vazio', '', 'Nome é obrigatório.'],
     ['só espaços', '   ', 'Nome é obrigatório.'],
-    ['1 letra', 'A', 'Nome deve ter entre 2 e 100 caracteres.'],
+    ['1 letra', 'A', 'Informe nome e sobrenome.'],
+    ['1 letra com espaços em volta', '  é ', 'Informe nome e sobrenome.'],
+    ['1 caractere que não é letra', '1', 'Nome deve ter entre 2 e 100 caracteres.'],
     ['101 caracteres', `${'a'.repeat(50)} ${'b'.repeat(50)}`, 'Nome deve ter entre 2 e 100 caracteres.'],
   ])('recusa: %s', (_descricao, nome, mensagem) => {
     expect(validarNomeCompleto(nome)).toBe(mensagem);
@@ -376,7 +380,7 @@ describe('validarCamposCadastro', () => {
     expect(
       validarCamposCadastro({ nome: 'A', email: 'a..b@x.com', senha: 'fraca', confirmarSenha: 'outra' })
     ).toEqual({
-      nome: 'Nome deve ter entre 2 e 100 caracteres.',
+      nome: 'Informe nome e sobrenome.',
       email: 'E-mail inválido.',
       senha: 'Senha deve ter no mínimo 8 caracteres, maiúscula, minúscula e número.',
       confirmarSenha: 'As senhas não conferem.',
@@ -415,5 +419,53 @@ describe('validarCategoria', () => {
     ['a'.repeat(51), 'Categoria deve ter no máximo 50 caracteres.'],
   ])('recusa nome de categoria inválido: %j', (categoria, erroEsperado) => {
     expect(validarCategoria(categoria)).toBe(erroEsperado);
+  });
+});
+
+describe('requisitosDaSenha', () => {
+  const marcados = (senha) => requisitosDaSenha(senha).filter((requisito) => requisito.ok).map((requisito) => requisito.id);
+
+  test('tem os quatro requisitos do cadastro, na ordem da tela', () => {
+    expect(requisitosDaSenha('').map((requisito) => requisito.id)).toEqual(['tamanho', 'maiuscula', 'minuscula', 'numero']);
+    expect(requisitosDaSenha('').every((requisito) => requisito.ok === false)).toBe(true);
+  });
+
+  test.each([
+    ['abc', ['minuscula']],
+    ['ABC', ['maiuscula']],
+    ['123', ['numero']],
+    ['abcdefgh', ['tamanho', 'minuscula']],
+    ['Abcdefg1', ['tamanho', 'maiuscula', 'minuscula', 'numero']],
+    ['Abc1', ['maiuscula', 'minuscula', 'numero']],
+    ['1234567', ['numero']],
+    ['12345678', ['tamanho', 'numero']],
+  ])('%j marca %j', (senha, esperado) => {
+    expect(marcados(senha)).toEqual(esperado);
+  });
+
+  test('espaços contam para o tamanho (a senha vai como foi digitada)', () => {
+    expect(marcados('a b c d e')).toContain('tamanho');
+  });
+
+  test.each([[null], [undefined], [12345678], [{}]])('valor que não é texto (%p) não atende nenhum', (valor) => {
+    expect(marcados(valor)).toEqual([]);
+  });
+
+  test('a lista e validarSenha concordam: só passa quem atende todos os requisitos', () => {
+    const amostras = ['', 'a', 'Abcdefg1', 'abcdefg1', 'ABCDEFG1', 'Abcdefgh', 'Abc1', 'Abcdef1 ', 'Senha1234', '12345678', 'aA1aA1aA1'];
+
+    for (const senha of amostras) {
+      const todos = requisitosDaSenha(senha).every((requisito) => requisito.ok);
+      expect(validarSenha(senha) === null).toBe(todos);
+    }
+  });
+
+  test('os requisitos exportados têm texto para a tela', () => {
+    expect(REQUISITOS_DA_SENHA.map((requisito) => requisito.texto)).toEqual([
+      '8 ou mais caracteres',
+      'Uma letra maiúscula',
+      'Uma letra minúscula',
+      'Um número',
+    ]);
   });
 });
