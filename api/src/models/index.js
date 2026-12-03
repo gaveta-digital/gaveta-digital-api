@@ -4,6 +4,7 @@ const Usuario = require('./Usuario');
 const Categoria = require('./Categoria');
 const Comprovante = require('./Comprovante');
 const UsoIA = require('./UsoIA');
+const ChaveDeEnvio = require('./ChaveDeEnvio');
 
 const models = {
   Conta,
@@ -11,6 +12,7 @@ const models = {
   Categoria,
   Comprovante,
   UsoIA,
+  ChaveDeEnvio,
 };
 
 // Configurar associações dos modelos

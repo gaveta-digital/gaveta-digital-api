@@ -18,10 +18,27 @@ router.use('/comprovantes', autenticacao);
  *       extrai estabelecimento, data, valor e categoria automaticamente.
  *       Campos não identificados ficam null; categoria não identificada usa
  *       "Outros" do usuário.
+ *
+ *       O cabeçalho opcional `Idempotency-Key` (um código único por foto, gerado
+ *       pelo cliente) evita comprovantes duplicados quando o envio é repetido, por
+ *       exemplo depois de uma queda de conexão: repetir a mesma chave devolve o
+ *       comprovante já criado (200), sem chamar a IA de novo.
  *     tags:
  *       - Comprovantes
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         required: false
+ *         description: >
+ *           Código único da foto (letras, números, "_" e "-", de 8 a 64
+ *           caracteres; um UUID serve). A mesma chave nunca cria dois
+ *           comprovantes para o mesmo usuário.
+ *         schema:
+ *           type: string
+ *           minLength: 8
+ *           maxLength: 64
  *     requestBody:
  *       required: true
  *       content:
@@ -36,12 +53,16 @@ router.use('/comprovantes', autenticacao);
  *                 format: binary
  *                 description: Arquivo JPEG, PNG ou WebP de até 10 MiB
  *     responses:
+ *       200:
+ *         description: Envio repetido (mesma `Idempotency-Key`); devolve o comprovante já criado
  *       201:
  *         description: Comprovante criado a partir da análise da imagem
  *       400:
- *         description: Nenhuma imagem enviada
+ *         description: Nenhuma imagem enviada, ou `Idempotency-Key` em formato inválido
  *       401:
  *         description: Não autenticado
+ *       409:
+ *         description: O envio anterior com esta `Idempotency-Key` ainda está em andamento; tente de novo em instantes
  *       413:
  *         description: Imagem acima de 10 MiB
  *       415:

@@ -251,6 +251,21 @@ Todas as respostas abaixo devem seguir o formato `{ "erro": "mensagem" }`.
 - Uma imagem válida, mas ilegível para a IA, segue o tratamento de `422 Unprocessable Entity` da seção 4; não se confunde com arquivo corrompido.
 - Se a conexão for interrompida, a API pode não conseguir entregar uma resposta. Nesse caso, a apresentação da falha de envio ao usuário cabe ao frontend.
 
+**Envio repetido (sem duplicar):** se a conexão cai depois de a API receber a foto, o app não sabe se o comprovante foi criado e tenta de novo. Para essa nova tentativa não criar um segundo comprovante (e gastar outra leitura da IA), o cliente envia o cabeçalho opcional `Idempotency-Key`, um código único por foto (um UUID serve; de 8 a 64 caracteres entre letras, números, `_` e `-`), e repete **a mesma chave** nas tentativas da mesma foto.
+
+| Situação | Resposta |
+| -------- | -------- |
+| Chave nova | `201 Created`, cria o comprovante normalmente. |
+| Chave que já criou um comprovante (do mesmo usuário) | `200 OK` com o comprovante já criado, sem chamar a IA nem criar outro. |
+| Chave de um envio ainda em andamento | `409 Conflict` com "Este envio ainda está sendo processado. Aguarde um instante e tente de novo."; o app tenta de novo em instantes e recebe o `200`. |
+| Envio que falhou (`422`, `503` ou erro interno) | A chave fica livre: repetir a mesma chave tenta ler a foto de novo. |
+| Comprovante da chave já foi excluído | A chave vale de novo e cria outro comprovante. |
+| Envio em andamento há mais de 2 minutos | É tratado como abandonado (por exemplo, o servidor caiu no meio): a chave é liberada. |
+| Chave fora do formato | `400 Bad Request` com "Chave de envio inválida." |
+| Sem o cabeçalho | Funciona como antes, sem proteção contra repetição. |
+
+- A chave vale por usuário: a mesma chave de outro usuário nunca devolve o comprovante do primeiro.
+- As chaves ficam na tabela `chave_de_envio` (uma linha por envio, apagada junto com o usuário).
 **Fluxo de criação a partir da imagem:**
 
 1. O cliente envia o arquivo da foto e o token de autenticação.
@@ -398,14 +413,14 @@ Todas as rotas devem seguir o mesmo formato de erro, pra facilitar tratamento no
 
 | Código | Quando usar                                                                     |
 | ------ | ------------------------------------------------------------------------------- |
-| 200    | Requisição OK (GET, PUT, PATCH)                                                 |
+| 200    | Requisição OK (GET, PUT, PATCH); também o envio repetido de um comprovante, que devolve o já criado |
 | 201    | Recurso criado com sucesso (POST)                                               |
 | 204    | Recurso removido com sucesso (DELETE)                                           |
 | 400    | Dados inválidos / campo obrigatório ausente                                     |
 | 401    | Não autenticado (sem token ou token inválido)                                   |
 | 403    | Autenticado, mas sem permissão (ex: tentar editar comprovante de outro usuário) |
 | 404    | Recurso não encontrado                                                          |
-| 409    | Conflito (e-mail duplicado, categoria duplicada)                                |
+| 409    | Conflito (e-mail duplicado, categoria duplicada, envio de comprovante ainda em andamento) |
 | 413    | Arquivo enviado excede o limite de tamanho permitido                            |
 | 415    | Formato de arquivo enviado não suportado                                        |
 | 422    | Dados semanticamente inválidos (ex: imagem ilegível pela IA)                    |
@@ -446,6 +461,7 @@ O aplicativo valida os dados antes de enviar, para dar retorno imediato ao usuá
 | Requisição em andamento | Mostra carregamento e desativa o botão que a disparou, evitando envio duplicado. |
 | Sucesso ao criar, editar ou excluir | Mostra uma mensagem curta de sucesso e atualiza a tela. |
 | `400`, `409`, `413` ou `415` | Mostra a mensagem do campo `erro` junto ao formulário ou à ação. |
+| `409` no envio da foto | "O envio anterior ainda está sendo processado. Aguarde um instante e tente de novo." (a tentativa repetida chegou enquanto a primeira ainda lia a foto). |
 | `401` | Apaga o token salvo e volta ao Login com "Sua sessão expirou. Entre novamente." |
 | `422` na leitura | Volta à Captura com "Não conseguimos ler o comprovante. Tente uma foto mais nítida." |
 | `503` | "Leitura indisponível no momento. Tente novamente em instantes." |
@@ -458,7 +474,7 @@ O aplicativo valida os dados antes de enviar, para dar retorno imediato ao usuá
 ### Fluxo do comprovante no app
 
 1. Captura pela câmera ou pela galeria. O app reduz a imagem (lado maior com cerca de 1280 px) antes do envio, para economizar tempo e tokens.
-2. `POST /comprovantes`: a API lê a imagem e já cria o comprovante.
+2. `POST /comprovantes`: a API lê a imagem e já cria o comprovante. O app gera uma chave (`Idempotency-Key`) por foto e a repete em "Tentar de novo", para um envio repetido não criar um comprovante duplicado.
 3. Revisão: **Salvar** envia `PATCH /comprovantes/:id` com os dados confirmados ou corrigidos; **Descartar** envia `DELETE /comprovantes/:id` após confirmação.
 4. A lista e o resumo são atualizados ao voltar.
 
