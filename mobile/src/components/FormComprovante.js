@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { cores } from '../theme';
@@ -18,6 +18,7 @@ import { SeletorData } from './SeletorData';
 const DICA_ESTABELECIMENTO = 'A IA não leu este campo. Complete se quiser.';
 const DICA_CURTA = 'Não identificado';
 
+
 // Campos do comprovante, como no Figma ("Revisão do Recibo" e "Editar
 // Comprovante"): estabelecimento, data (seletor sem datas futuras), valor
 // (digitado com vírgula), categoria (lista do usuário) e observações. Os campos
@@ -28,6 +29,8 @@ const DICA_CURTA = 'Não identificado';
 //   aoMudar   (campo, valor) => void
 //   erros     mensagem de erro por campo
 //   destacar  { estabelecimento, data, valor }: true onde pedir para completar
+//   campoParaRevelar  { campo, vez }: a cada nova `vez`, `aoRevelarBloco` recebe a posição do
+//             card desse campo (para a tela rolar até um campo com erro)
 export function FormComprovante({
   valores,
   aoMudar,
@@ -37,6 +40,8 @@ export function FormComprovante({
   desabilitado = false,
   dataMaxima,
   aoFocarBloco,
+  campoParaRevelar,
+  aoRevelarBloco,
 }) {
   const [escolhendoData, setEscolhendoData] = useState(false);
   const [escolhendoCategoria, setEscolhendoCategoria] = useState(false);
@@ -49,11 +54,19 @@ export function FormComprovante({
     posicoes[bloco] = { y, altura: height };
   };
 
+  useEffect(() => {
+    if (!campoParaRevelar) return;
+    const bloco = campoParaRevelar.campo === 'observacoes' ? 'bloco2' : 'bloco1';
+    aoRevelarBloco?.({ y: posicoes.raiz + posicoes[bloco].y, altura: posicoes[bloco].altura });
+    // Só quando a tela pede de novo (nova `vez`); os demais valores são lidos na hora.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campoParaRevelar?.vez]);
+
   const categoriaEscolhida = categorias.find((categoria) => categoria.id === valores.categoriaId);
 
   return (
     <View style={{ gap: 16 }} onLayout={(evento) => { posicoes.raiz = evento.nativeEvent.layout.y; }}>
-      <Cartao raio={20} preenchimento={24} sombra="item" onLayout={medir('bloco1')}>
+      <Cartao testID="bloco-dados" raio={20} preenchimento={24} sombra="item" onLayout={medir('bloco1')}>
         <CampoTexto
           label="Estabelecimento"
           iconeEsquerda="storefront-outline"
@@ -121,7 +134,7 @@ export function FormComprovante({
         />
       </Cartao>
 
-      <Cartao raio={20} preenchimento={24} sombra="item" onLayout={medir('bloco2')}>
+      <Cartao testID="bloco-observacoes" raio={20} preenchimento={24} sombra="item" onLayout={medir('bloco2')}>
         <CampoTexto
           label="Observações (opcional)"
           value={valores.observacoes}

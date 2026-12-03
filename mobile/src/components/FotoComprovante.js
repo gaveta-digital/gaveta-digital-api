@@ -47,7 +47,7 @@ export function VisualizadorImagem({ uri, cabecalhos, visivel, aoFechar }) {
   );
 }
 
-export function FotoComprovante({ uri, cabecalhos, altura, aoAmpliar }) {
+export function FotoComprovante({ uri, cabecalhos, altura, aoAmpliar, raio = raios.cartao }) {
   const [falhou, setFalhou] = useState(false);
 
   return (
@@ -60,7 +60,7 @@ export function FotoComprovante({ uri, cabecalhos, altura, aoAmpliar }) {
       style={({ pressed }) => ({
         width: '100%',
         height: altura,
-        borderRadius: raios.cartao,
+        borderRadius: raio,
         overflow: 'hidden',
         opacity: pressed && !falhou ? 0.9 : 1,
         backgroundColor: cores.borda,

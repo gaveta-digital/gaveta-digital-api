@@ -28,6 +28,7 @@ export function posicaoDeRolagem({ bloco, rolagemY, alturaVisivel, margem = MARG
 //   (`espacoDoTeclado`); no Android o sistema já redimensiona a tela;
 // - ao focar um campo, rola só o suficiente para o bloco dele (card) ficar inteiro
 //   acima do teclado (`aoFocarBloco({ y, altura })`), depois que o teclado abre;
+// - `rolarParaBloco(bloco)` rola agora, sem esperar foco (para mostrar um campo com erro);
 // - `propsDaRolagem` vai no ScrollView; `tecladoVisivel` serve para esconder botões fixos.
 export function useRolagemComTeclado() {
   const ios = Platform.OS === 'ios';
@@ -104,5 +105,6 @@ export function useRolagemComTeclado() {
     tecladoVisivel,
     espacoDoTeclado: ios ? alturaDoTeclado : 0,
     aoFocarBloco,
+    rolarParaBloco: rolarPara,
   };
 }

@@ -1,4 +1,4 @@
-import { BackHandler } from 'react-native';
+import { BackHandler, ScrollView } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import Revisao from '../../app/revisao/[id]';
@@ -79,6 +79,10 @@ async function abrir(comprovante = LIDO) {
 }
 
 describe('Tela de Revisão', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     useLocalSearchParams.mockReturnValue({ id: 'comp-1' });
@@ -208,6 +212,134 @@ describe('Tela de Revisão', () => {
       expect(screen.getByLabelText('Valor (R$)').props.value).toBe('');
       expect(screen.getByText('A IA não leu este campo. Complete se quiser.')).toBeTruthy();
       expect(screen.getAllByText('Não identificado')).toHaveLength(2);
+    });
+  });
+
+  describe('foto e selo da IA', () => {
+    test('tocar na foto abre em tela cheia e fechar volta para a revisão', async () => {
+      await abrir();
+      expect(screen.queryByLabelText('Imagem do comprovante em tela cheia')).toBeNull();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Ampliar foto do comprovante' }));
+      expect(await screen.findByLabelText('Imagem do comprovante em tela cheia')).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Fechar imagem' }));
+      await waitFor(() => expect(screen.queryByLabelText('Imagem do comprovante em tela cheia')).toBeNull());
+    });
+
+    test('a foto ampliada também é pedida com o token do usuário', async () => {
+      await abrir();
+      await fireEvent.press(screen.getByRole('button', { name: 'Ampliar foto do comprovante' }));
+
+      const ampliada = await screen.findByLabelText('Imagem do comprovante em tela cheia');
+
+      expect([].concat(ampliada.props.source)).toEqual([{
+        uri: 'http://api.local/api/comprovantes/comp-1/imagem',
+        headers: { Authorization: 'Bearer token-de-teste' },
+      }]);
+    });
+
+    test('a foto tem 190 px de altura e cantos de 20, como no Figma', async () => {
+      await abrir();
+
+      expect(screen.getByRole('button', { name: 'Ampliar foto do comprovante' })).toHaveStyle({ height: 190, borderRadius: 20 });
+    });
+
+    test('a IA leu tudo: selo verde "Dados extraídos via IA"', async () => {
+      await abrir(LIDO);
+
+      expect(screen.getByLabelText('Dados extraídos via IA')).toBeTruthy();
+      expect(screen.queryByText('A IA não leu tudo')).toBeNull();
+    });
+
+    test.each([
+      ['nada', NAO_LIDO],
+      ['só o valor', { ...LIDO, valor: null }],
+      ['só a data', { ...LIDO, data: null }],
+      ['só o estabelecimento', { ...LIDO, estabelecimento: null }],
+    ])('a IA não leu %s: selo "A IA não leu tudo", sem dizer que extraiu', async (_descricao, comprovante) => {
+      await abrir(comprovante);
+
+      expect(screen.getByLabelText('A IA não leu tudo')).toBeTruthy();
+      expect(screen.queryByText('Dados extraídos via IA')).toBeNull();
+    });
+
+    test('preencher o campo que faltava não muda o selo (a IA continua sem ter lido)', async () => {
+      await abrir({ ...LIDO, valor: null });
+
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '10,00');
+
+      expect(screen.getByLabelText('A IA não leu tudo')).toBeTruthy();
+    });
+
+    test('o selo não rouba o toque da foto', async () => {
+      await abrir(NAO_LIDO);
+
+      expect(screen.getByLabelText('A IA não leu tudo').props.pointerEvents).toBe('none');
+    });
+  });
+
+  describe('rolar até o erro', () => {
+    // Monta as medidas da rolagem: tela de 700 px de altura, rolada até y = 900, com o card
+    // dos dados em y = 100 (altura 300) e o das observações em y = 500 (altura 200).
+    async function prepararRolagem() {
+      await abrir();
+      const rolagem = screen.getByTestId('rolagem-da-revisao');
+      const aoRolar = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+      await fireEvent(rolagem, 'layout', { nativeEvent: { layout: { height: 700 } } });
+      await fireEvent.scroll(rolagem, { nativeEvent: { contentOffset: { y: 900 } } });
+      await fireEvent(screen.getByTestId('bloco-dados'), 'layout', { nativeEvent: { layout: { y: 100, height: 300 } } });
+      await fireEvent(screen.getByTestId('bloco-observacoes'), 'layout', { nativeEvent: { layout: { y: 500, height: 200 } } });
+      return aoRolar;
+    }
+
+    test('salvar com erro no valor rola até o card dos dados', async () => {
+      const aoRolar = await prepararRolagem();
+
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+
+      await waitFor(() => expect(aoRolar).toHaveBeenCalledWith({ y: 88, animated: true }));
+    });
+
+    test('erro só nas observações rola até o card das observações', async () => {
+      const aoRolar = await prepararRolagem();
+
+      await fireEvent.changeText(screen.getByLabelText('Observações (opcional)'), 'a'.repeat(501));
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+
+      await waitFor(() => expect(aoRolar).toHaveBeenCalledWith({ y: 488, animated: true }));
+    });
+
+    test('com erros nos dois cards, rola até o mais acima (os dados, não as observações)', async () => {
+      const aoRolar = await prepararRolagem();
+
+      await fireEvent.changeText(screen.getByLabelText('Observações (opcional)'), 'a'.repeat(501));
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+
+      await waitFor(() => expect(aoRolar).toHaveBeenCalledWith({ y: 88, animated: true }));
+      expect(aoRolar).toHaveBeenCalledTimes(1);
+    });
+
+    test('sem erro, a tela não rola', async () => {
+      const aoRolar = await prepararRolagem();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+      await waitFor(() => expect(router.replace).toHaveBeenCalled());
+
+      expect(aoRolar).not.toHaveBeenCalled();
+    });
+
+    test('cada nova tentativa com erro rola de novo', async () => {
+      const aoRolar = await prepararRolagem();
+      await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '0');
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+      await waitFor(() => expect(aoRolar).toHaveBeenCalledTimes(1));
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+
+      await waitFor(() => expect(aoRolar).toHaveBeenCalledTimes(2));
     });
   });
 
