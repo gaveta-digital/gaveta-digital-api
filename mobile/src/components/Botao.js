@@ -64,6 +64,16 @@ const VARIANTES = {
     linha: 24,
     sombra: {},
   },
+  // "Sair" do Figma: fundo rosa claro, borda rosa e texto vermelho. Chama menos atenção que o
+  // vermelho cheio, que fica para o que apaga dados (Excluir).
+  perigoSuave: {
+    fundo: cores.perigoFundo,
+    texto: cores.perigo,
+    borda: cores.perigoBorda,
+    tamanho: 15,
+    linha: 22.5,
+    sombra: {},
+  },
   perigoContorno: {
     fundo: cores.cartao,
     texto: cores.perigo,
