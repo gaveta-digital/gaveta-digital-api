@@ -8,6 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { cores, raios, sombras } from '../theme';
 import { fontes } from '../theme/fontes';
 
+// Variantes `destaque` e `translucido`: para telas de fundo azul-marinho.
 // `icone` (nome do Ionicons) aparece antes do título: ajuda a reconhecer a ação sem
 // depender só da cor. `perigoContorno` é o "Descartar" do Figma: fundo branco, borda rosa e texto vermelho,
 // sem sombra.
@@ -43,6 +44,22 @@ const VARIANTES = {
     texto: cores.textoCorpo,
     borda: cores.borda,
     fonte: fontes.subtitulo,
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
+  // Para fundo azul-marinho (câmera e Processando): ação principal em ciano e ação
+  // secundária translúcida.
+  destaque: {
+    fundo: cores.destaque,
+    texto: cores.primaria,
+    tamanho: 16,
+    linha: 24,
+    sombra: {},
+  },
+  translucido: {
+    fundo: cores.superficieSobrePrimaria,
+    texto: '#FFFFFF',
     tamanho: 16,
     linha: 24,
     sombra: {},

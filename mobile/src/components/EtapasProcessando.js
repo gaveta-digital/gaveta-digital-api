@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
+import { useReduzirMovimento } from '../hooks/useReduzirMovimento';
 import { cores, espacamentos } from '../theme';
 import { fontes } from '../theme/fontes';
 
@@ -8,10 +9,13 @@ const OPACIDADE_APAGADA = 0.36;
 const CICLO_MS = 2400;
 const INTERVALO_MS = CICLO_MS / ETAPAS.length;
 
-function Etapa({ texto, posicao }) {
+function Etapa({ texto, posicao, parada }) {
   const opacidade = useRef(new Animated.Value(OPACIDADE_APAGADA)).current;
 
   useEffect(() => {
+    // "Reduzir movimento": as três etapas ficam acesas e paradas (a opacidade fixa está no
+    // estilo, abaixo).
+    if (parada) return undefined;
     // Cada etapa acende na sua vez; o ciclo total é o mesmo para todas.
     const inicio = posicao * INTERVALO_MS;
     const animacao = Animated.loop(
@@ -24,12 +28,12 @@ function Etapa({ texto, posicao }) {
     );
     animacao.start();
     return () => animacao.stop();
-  }, [opacidade, posicao]);
+  }, [opacidade, parada, posicao]);
 
   return (
     <Animated.Text
       style={{
-        opacity: opacidade,
+        opacity: parada ? 1 : opacidade,
         backgroundColor: cores.superficieSobrePrimaria,
         color: cores.destaque,
         fontFamily: fontes.textoNegrito,
@@ -50,6 +54,8 @@ function Etapa({ texto, posicao }) {
 // Etapas "Detectando texto", "Validando campos" e "Categorizando": só visual,
 // não refletem o que a API está fazendo de fato.
 export function EtapasProcessando() {
+  const reduzirMovimento = useReduzirMovimento();
+
   return (
     <View
       accessibilityElementsHidden
@@ -64,7 +70,7 @@ export function EtapasProcessando() {
       }}
     >
       {ETAPAS.map((texto, posicao) => (
-        <Etapa key={texto} texto={texto} posicao={posicao} />
+        <Etapa key={texto} texto={texto} posicao={posicao} parada={reduzirMovimento} />
       ))}
     </View>
   );
