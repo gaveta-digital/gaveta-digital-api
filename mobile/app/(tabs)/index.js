@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -9,20 +8,24 @@ import {
   View,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Botao } from '../../src/components/Botao';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AvatarIniciais } from '../../src/components/AvatarIniciais';
 import { BotaoCamera, ESPACO_PARA_O_BOTAO } from '../../src/components/BotaoCamera';
-import { CampoTexto } from '../../src/components/CampoTexto';
+import { CampoBusca } from '../../src/components/CampoBusca';
+import { CartaoComprovante } from '../../src/components/CartaoComprovante';
+import { CartaoResumoMes } from '../../src/components/CartaoResumoMes';
 import { Carregando } from '../../src/components/Carregando';
+import { ChipFiltro } from '../../src/components/ChipFiltro';
 import { ErroConexao } from '../../src/components/ErroConexao';
-import { EstadoVazio } from '../../src/components/EstadoVazio';
-import { IconeCategoria } from '../../src/components/IconeCategoria';
+import { ListaVazia } from '../../src/components/ListaVazia';
 import { useAuth } from '../../src/context/AuthContext';
 import { categoriaService } from '../../src/services/categoriaService';
 import { comprovanteService } from '../../src/services/comprovanteService';
 import { useDebounce } from '../../src/hooks/useDebounce';
 import { cores } from '../../src/theme';
+import { fontes } from '../../src/theme/fontes';
 import { mensagemDeErro } from '../../src/utils/erros';
-import { formatarData, formatarMoeda, iniciaisNome } from '../../src/utils/formatacao';
 import {
   MENSAGEM_FORMATO_INVALIDO,
   RespostaFormatoInvalidoError,
@@ -56,6 +59,7 @@ export function montarParametrosListagem({ pagina, categoriaId, busca }) {
 
 export default function Comprovantes() {
   const { usuario } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const [busca, setBusca] = useState('');
   const buscaComEspera = useDebounce(busca, ESPERA_BUSCA_MS);
@@ -254,139 +258,107 @@ export default function Comprovantes() {
     carregarPagina(1, { reiniciar: true });
   }, [carregarCategorias, carregarResumo, carregarPagina]);
 
-  const renderItem = useCallback(({ item }) => {
-    const estabelecimento = item.estabelecimento || 'Não identificado';
-    const data = item.data ? formatarData(item.data) : 'Não identificado';
-    const valor = item.valor !== null && item.valor !== undefined
-      ? formatarMoeda(item.valor)
-      : 'Não identificado';
-    const nomeCategoria = categoriasPorId[item.categoriaId] || 'Não identificado';
-
-    return (
-      <Pressable
-        onPress={() => router.push(`/comprovante/${item.id}`)}
-        style={{
-          padding: 14,
-          borderBottomWidth: 1,
-          borderBottomColor: '#EEEEEE',
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <IconeCategoria nome={categoriasPorId[item.categoriaId]} tamanho={52} />
-        <View style={{ flex: 1, marginLeft: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontWeight: '700', flex: 1, marginRight: 8 }} numberOfLines={1}>
-              {estabelecimento}
-            </Text>
-            <Text style={{ fontWeight: '700' }}>{valor}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-            <Text style={{ color: '#666666' }}>{data}</Text>
-            <Text style={{ color: '#666666' }}>{nomeCategoria}</Text>
-          </View>
-        </View>
-      </Pressable>
-    );
-  }, [categoriasPorId]);
+  const renderItem = useCallback(({ item }) => (
+    <CartaoComprovante
+      item={item}
+      nomeCategoria={categoriasPorId[item.categoriaId]}
+      aoAbrir={() => router.push(`/comprovante/${item.id}`)}
+    />
+  ), [categoriasPorId]);
 
   const cabecalho = (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: cores.primaria,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginRight: 12,
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontWeight: '700' }}>
-            {iniciaisNome(usuario?.nome)}
-          </Text>
-        </View>
-        <Text style={{ fontSize: 16, fontWeight: '600' }}>{usuario?.nome}</Text>
-      </View>
-
-      <Pressable
-        onPress={() => router.push('/resumo')}
+      <View
         style={{
-          margin: 16,
-          marginTop: 0,
-          padding: 16,
-          borderRadius: 10,
           backgroundColor: cores.primaria,
+          paddingTop: Math.max(36, insets.top + 8),
+          paddingHorizontal: 24,
+          paddingBottom: 20,
         }}
       >
-        {resumoCarregando ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : resumoErro ? (
-          <View>
-            <Text style={{ color: '#FFFFFF' }}>{resumoErro}</Text>
-            <Pressable onPress={carregarResumo} style={{ marginTop: 8 }}>
-              <Text style={{ color: cores.destaque, fontWeight: '700' }}>Tentar de novo</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <>
-            <Text style={{ color: cores.destaque, fontWeight: '600' }}>Resumo do mês</Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '700', marginTop: 4 }}>
-              {formatarMoeda(resumo?.total ?? 0)}
-            </Text>
-            <Text style={{ color: '#FFFFFF', marginTop: 2 }}>
-              {resumo?.quantidade ?? 0} comprovante(s)
-            </Text>
-          </>
-        )}
-      </Pressable>
-
-      <View style={{ paddingHorizontal: 16 }}>
-        <CampoTexto
-          label="Buscar"
-          placeholder="Estabelecimento ou observações"
-          value={busca}
-          onChangeText={setBusca}
-          maxLength={TAMANHO_MAXIMO_BUSCA}
+        {/* Ao puxar a lista para baixo (iOS), o azul continua acima do topo, junto da hora do
+            celular, em vez de aparecer o fundo cinza e o cabeçalho "descolar". */}
+        <View
+          testID="azul-acima-do-topo"
+          pointerEvents="none"
+          style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: cores.primaria }}
         />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fontes.texto, fontSize: 14, lineHeight: 21, color: cores.textoSobrePrimaria }}>
+              Olá,
+            </Text>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{ fontFamily: fontes.titulo, fontSize: 24, lineHeight: 33, color: '#FFFFFF' }}
+            >
+              {usuario?.nome || 'Seus comprovantes'}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.navigate('/perfil')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir meu perfil"
+            accessibilityHint="Vai para a aba Perfil"
+            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+          >
+            <AvatarIniciais nome={usuario?.nome} tamanho={44} />
+          </Pressable>
+        </View>
+
+        <CartaoResumoMes
+          resumo={resumo}
+          carregando={resumoCarregando}
+          erro={resumoErro}
+          aoTentarDeNovo={carregarResumo}
+          aoAbrir={() => router.push('/resumo')}
+        />
+
+        <View style={{ marginTop: 16 }}>
+          <CampoBusca valor={busca} aoMudar={setBusca} maxLength={TAMANHO_MAXIMO_BUSCA} />
+        </View>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={{ paddingLeft: 16, marginBottom: 12 }}
-        contentContainerStyle={{ paddingRight: 16 }}
-      >
-        <Chip
-          titulo="Todas"
-          selecionado={!categoriaId}
-          onPress={() => setCategoriaId(null)}
-        />
-        {categorias.map((categoria) => (
-          <Chip
-            key={categoria.id}
-            titulo={categoria.nome}
-            selecionado={categoriaId === categoria.id}
-            onPress={() => setCategoriaId(categoria.id)}
+      <View style={{ backgroundColor: '#FFFFFF', paddingVertical: 12, marginBottom: 16 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+        >
+          <ChipFiltro
+            titulo="Todos"
+            selecionado={!categoriaId}
+            onPress={() => setCategoriaId(null)}
+            dica="Mostra todos os comprovantes"
           />
-        ))}
-      </ScrollView>
+          {categorias.map((categoria) => (
+            <ChipFiltro
+              key={categoria.id}
+              titulo={categoria.nome}
+              selecionado={categoriaId === categoria.id}
+              onPress={() => setCategoriaId(categoria.id)}
+              dica="Mostra só os comprovantes desta categoria"
+            />
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
 
-  const listaVazia = buscaAplicada || categoriaId
-    ? <EstadoVazio texto="Nenhum comprovante encontrado." />
-    : (
-      <View style={{ alignItems: 'center' }}>
-        <EstadoVazio texto="Você ainda não tem comprovantes." />
-        <View style={{ paddingHorizontal: 24, width: '100%' }}>
-          <Botao titulo="Adicionar comprovante" onPress={() => router.push('/captura')} />
-        </View>
-      </View>
-    );
+  const filtrando = Boolean(buscaAplicada || categoriaId);
+  const listaVazia = (
+    <ListaVazia
+      filtrando={filtrando}
+      aoAdicionar={() => router.push('/captura')}
+      aoLimparFiltros={() => {
+        setBusca('');
+        setCategoriaId(null);
+      }}
+    />
+  );
 
   // Carregando e erro aparecem no lugar dos itens, sem desmontar a FlatList:
   // assim o campo de busca e os chips (no cabeçalho) continuam na tela, com o
@@ -400,8 +372,10 @@ export default function Comprovantes() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: cores.fundo }}>
+    <View style={{ flex: 1, backgroundColor: cores.fundoTela }}>
+      <StatusBar style="light" />
       <FlatList
+        testID="lista-de-comprovantes"
         data={comprovantes}
         contentContainerStyle={{ paddingBottom: ESPACO_PARA_O_BOTAO }}
         keyExtractor={(item) => item.id}
@@ -412,8 +386,13 @@ export default function Comprovantes() {
           carregandoMais ? (
             <Carregando />
           ) : erroRodape ? (
-            <Pressable onPress={tentarDeNovoRodape} style={{ padding: 16, alignItems: 'center' }}>
-              <Text style={{ color: cores.erro }}>
+            <Pressable
+              onPress={tentarDeNovoRodape}
+              accessibilityRole="button"
+              accessibilityLabel={`${erroRodape} Tocar para tentar de novo.`}
+              style={{ padding: 16, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Text style={{ fontFamily: fontes.textoMedio, fontSize: 14, color: cores.erro, textAlign: 'center' }}>
                 {erroRodape} Tocar para tentar de novo.
               </Text>
             </Pressable>
@@ -422,29 +401,15 @@ export default function Comprovantes() {
         onEndReached={carregarMais}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
+        // A busca fica no topo da lista: arrastar a lista fecha o teclado, que senão cobriria
+        // os últimos itens.
+        keyboardDismissMode="on-drag"
         refreshControl={
-          <RefreshControl refreshing={atualizando} onRefresh={aoAtualizar} />
+          <RefreshControl refreshing={atualizando} onRefresh={aoAtualizar} tintColor="#FFFFFF" colors={[cores.primaria]} progressViewOffset={0} />
         }
       />
 
       <BotaoCamera onPress={() => router.push('/captura')} />
     </View>
-  );
-}
-
-function Chip({ titulo, selecionado, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 16,
-        backgroundColor: selecionado ? cores.primaria : '#EEEEEE',
-        marginRight: 8,
-      }}
-    >
-      <Text style={{ color: selecionado ? '#FFFFFF' : cores.texto }}>{titulo}</Text>
-    </Pressable>
   );
 }
