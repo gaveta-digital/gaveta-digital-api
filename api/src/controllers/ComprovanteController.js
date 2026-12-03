@@ -8,15 +8,28 @@ function tratarErroConhecido(erro, res, next) {
   return next(erro);
 }
 
+// Chave que o app gera para cada foto (UUID); aceita letras, números, "_" e "-" de 8 a 64
+// caracteres. Sem o cabeçalho, o envio funciona como antes (sem proteção contra repetição).
+const FORMATO_DA_CHAVE_DE_ENVIO = /^[A-Za-z0-9_-]{8,64}$/;
+
 const ComprovanteController = {
   async criar(req, res, next) {
     try {
-      const comprovante = await ComprovanteService.criarComIA(
+      const chaveRecebida = req.get('Idempotency-Key');
+      const chaveDeEnvio = typeof chaveRecebida === 'string' ? chaveRecebida.trim() : '';
+
+      if (chaveRecebida !== undefined && !FORMATO_DA_CHAVE_DE_ENVIO.test(chaveDeEnvio)) {
+        return res.status(400).json({ erro: 'Chave de envio inválida.' });
+      }
+
+      const { comprovante, reaproveitado } = await ComprovanteService.criarComIAUmaVez(
         req.usuarioId,
-        req.file
+        req.file,
+        chaveDeEnvio || undefined
       );
 
-      return res.status(201).json({
+      // 201 quando criou; 200 quando era o mesmo envio repetido e só devolveu o que já existia
+      return res.status(reaproveitado ? 200 : 201).json({
         status: 'sucesso',
         data: comprovante,
       });

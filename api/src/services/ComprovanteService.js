@@ -1,10 +1,17 @@
 const ComprovanteRepository = require('../repositories/ComprovanteRepository');
+const ChaveDeEnvioRepository = require('../repositories/ChaveDeEnvioRepository');
 const CategoriaRepository = require('../repositories/CategoriaRepository');
 const ArmazenamentoService = require('./ArmazenamentoService');
 const iaService = require('./iaService');
 const UsoIAService = require('./UsoIAService');
 
 const NOME_CATEGORIA_PADRAO = 'Outros';
+
+// Um envio que ficou "em andamento" por mais tempo que isso foi abandonado (o servidor caiu
+// no meio, por exemplo): a chave é liberada para o app poder tentar de novo. A leitura pela IA
+// leva no máximo cerca de 1 minuto, então 2 minutos nunca atrapalham um envio de verdade.
+const TEMPO_PARA_ABANDONAR_ENVIO_MS = 2 * 60 * 1000;
+const MENSAGEM_ENVIO_EM_ANDAMENTO = 'Este envio ainda está sendo processado. Aguarde um instante e tente de novo.';
 
 // categoriaId é uma coluna UUID (Categoria.js); validar o formato antes de
 // consultar o banco evita erro de cast de tipo no Postgres (ali um valor fora
@@ -122,6 +129,63 @@ const ComprovanteService = {
     await UsoIAService.registrarTentativas(usuarioId, tentativas, comprovante.id);
 
     return serializarComprovante(comprovante);
+  },
+
+  // Igual a criarComIA, mas sem criar duas vezes quando o app repete o envio da mesma foto
+  // (mesma `chaveDeEnvio`): devolve o comprovante que já foi criado, sem chamar a IA de novo.
+  // Sem chave, tudo funciona como antes. Devolve { comprovante, reaproveitado }.
+  async criarComIAUmaVez(usuarioId, arquivo, chaveDeEnvio) {
+    if (!chaveDeEnvio) {
+      return { comprovante: await this.criarComIA(usuarioId, arquivo), reaproveitado: false };
+    }
+
+    let reserva = await ChaveDeEnvioRepository.reservar(usuarioId, chaveDeEnvio);
+
+    if (!reserva) {
+      const anterior = await ChaveDeEnvioRepository.buscar(usuarioId, chaveDeEnvio);
+
+      if (anterior && anterior.comprovanteId) {
+        const existente = await ComprovanteRepository.findById(anterior.comprovanteId);
+        // o mesmo envio já deu certo: devolve o que foi criado
+        if (existente && existente.usuarioId === usuarioId) {
+          return { comprovante: serializarComprovante(existente), reaproveitado: true };
+        }
+        // o comprovante foi excluído depois: a chave pode valer de novo
+      } else if (anterior) {
+        // o envio anterior ainda está em andamento (ou foi abandonado)
+        const idadeMs = Date.now() - new Date(anterior.createdAt).getTime();
+        if (idadeMs < TEMPO_PARA_ABANDONAR_ENVIO_MS) {
+          throw criarErro(409, MENSAGEM_ENVIO_EM_ANDAMENTO);
+        }
+      }
+
+      // chave sem uso (excluído, abandonado ou liberada no meio do caminho): assume a chave
+      if (anterior) await ChaveDeEnvioRepository.liberar(anterior.id);
+      reserva = await ChaveDeEnvioRepository.reservar(usuarioId, chaveDeEnvio);
+      // alguém reservou no mesmo instante: este envio é o que está em andamento
+      if (!reserva) throw criarErro(409, MENSAGEM_ENVIO_EM_ANDAMENTO);
+    }
+
+    let comprovante;
+    try {
+      comprovante = await this.criarComIA(usuarioId, arquivo);
+    } catch (erro) {
+      // 422, 503 e outras falhas não criam comprovante: a chave volta a ficar livre para o
+      // app tentar de novo com a mesma foto
+      await ChaveDeEnvioRepository.liberar(reserva.id).catch((erroAoLiberar) => {
+        console.error('[ComprovanteService] Não foi possível liberar a chave de envio:', erroAoLiberar.message);
+      });
+      throw erro;
+    }
+
+    // falha ao vincular só vai para o log: o comprovante já existe e o app precisa da resposta
+    try {
+      await ChaveDeEnvioRepository.vincularComprovante(reserva.id, comprovante.id);
+    } catch (erro) {
+      console.error('[ComprovanteService] Não foi possível vincular a chave de envio:', erro.message);
+    }
+
+    return { comprovante, reaproveitado: false };
   },
 
   async listar(usuarioId, query = {}) {
