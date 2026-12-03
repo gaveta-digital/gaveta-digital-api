@@ -8,7 +8,7 @@ import { comprovanteService } from '../../src/services/comprovanteService';
 jest.mock('expo-router', () => {
   const React = require('react');
   return {
-    router: { push: jest.fn(), replace: jest.fn() },
+    router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn() },
     useFocusEffect: (funcao) => React.useEffect(funcao, [funcao]),
   };
 });
@@ -60,12 +60,33 @@ describe('Tela de Comprovantes (Lista)', () => {
   });
 
   describe('topo', () => {
-    test('cumprimenta pelo primeiro nome, mostra o nome completo e as iniciais', async () => {
+    test('mostra "Olá," e o nome completo uma vez só (sem repetir o primeiro nome)', async () => {
       await abrir();
 
-      expect(screen.getByText('Olá, Carlos')).toBeTruthy();
+      expect(screen.getByText('Olá,')).toBeTruthy();
       expect(screen.getByRole('header', { name: 'Carlos Mendes' })).toBeTruthy();
+      expect(screen.queryByText('Olá, Carlos')).toBeNull();
+      expect(screen.getAllByText(/Carlos/)).toHaveLength(1);
+    });
+
+    test('o círculo das iniciais é um botão que leva à aba Perfil', async () => {
+      await abrir();
+
       expect(screen.getByText('CM')).toBeTruthy();
+      const botao = screen.getByRole('button', { name: 'Abrir meu perfil' });
+      expect(botao.props.accessibilityHint).toBe('Vai para a aba Perfil');
+
+      await fireEvent.press(botao);
+
+      expect(router.navigate).toHaveBeenCalledWith('/perfil');
+    });
+
+    test('o azul do topo se estende acima da tela, para não aparecer cinza ao puxar a lista para baixo', async () => {
+      await abrir();
+
+      const estilo = screen.getByTestId('azul-acima-do-topo').props.style;
+      expect(estilo).toMatchObject({ position: 'absolute', top: -1000, height: 1000, backgroundColor: '#1A237E' });
+      expect(screen.getByTestId('azul-acima-do-topo').props.pointerEvents).toBe('none');
     });
 
     test('mostra o resumo do mês e abre o Resumo ao tocar', async () => {
@@ -117,6 +138,14 @@ describe('Tela de Comprovantes (Lista)', () => {
       await fireEvent.press(screen.getByRole('button', { name: /^Uber Brasil/ }));
 
       expect(router.push).toHaveBeenCalledWith('/comprovante/a2');
+    });
+
+    test('arrastar a lista fecha o teclado da busca, e tocar num item com o teclado aberto funciona', async () => {
+      await abrir();
+
+      const lista = screen.getByTestId('lista-de-comprovantes');
+      expect(lista.props.keyboardDismissMode).toBe('on-drag');
+      expect(lista.props.keyboardShouldPersistTaps).toBe('handled');
     });
 
     test('a lista reserva espaço no fim para o botão da câmera não cobrir o último item', async () => {

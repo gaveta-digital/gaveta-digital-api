@@ -158,10 +158,10 @@ describe('CartaoComprovante', () => {
     expect(estilo(screen.getByText('Sem categoria').parent).backgroundColor).toBe('#F0F0F0');
   });
 
-  test('nome muito longo ocupa uma linha só (não empurra o valor)', async () => {
+  test('nome longo pode ocupar até 2 linhas e depois é cortado com reticências (não empurra o valor)', async () => {
     await render(<CartaoComprovante item={{ ...item, estabelecimento: 'A'.repeat(150) }} nomeCategoria="Alimentação" aoAbrir={() => {}} />);
 
-    expect(screen.getByText('A'.repeat(150)).props.numberOfLines).toBe(1);
+    expect(screen.getByText('A'.repeat(150)).props.numberOfLines).toBe(2);
   });
 });
 
