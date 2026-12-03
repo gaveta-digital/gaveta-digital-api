@@ -7,12 +7,13 @@ import { estiloDaCategoria } from '../theme/categorias';
 const TAMANHO_DO_ICONE = { 38: 18, 52: 23 };
 
 // Círculo com a cor da categoria e o ícone dela em branco.
-export function IconeCategoria({ nome, tamanho = 38, estilo }) {
+export function IconeCategoria({ nome, tamanho = 38, estilo, testID }) {
   const { cor, icone } = estiloDaCategoria(nome);
   const tamanhoDoIcone = TAMANHO_DO_ICONE[tamanho] ?? Math.round(tamanho * 0.45);
 
   return (
     <View
+      testID={testID}
       accessible={false}
       style={[
         {

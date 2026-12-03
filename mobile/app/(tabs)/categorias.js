@@ -1,75 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { BotaoFlutuante, ESPACO_PARA_O_BOTAO } from '../../src/components/BotaoFlutuante';
 import { CabecalhoTela } from '../../src/components/CabecalhoTela';
 import { Carregando } from '../../src/components/Carregando';
 import { ErroConexao } from '../../src/components/ErroConexao';
 import { EstadoVazio } from '../../src/components/EstadoVazio';
-import { IconeCategoria } from '../../src/components/IconeCategoria';
+import { ItemCategoria } from '../../src/components/ItemCategoria';
 import { Mensagem } from '../../src/components/Mensagem';
 import { ModalAviso } from '../../src/components/ModalAviso';
 import { ModalCategoria } from '../../src/components/ModalCategoria';
 import { ModalConfirmacao } from '../../src/components/ModalConfirmacao';
 import { categoriaService } from '../../src/services/categoriaService';
-import { cores, espacamentos, raios, sombras } from '../../src/theme';
-import { normalizarNomeCategoria } from '../../src/theme/categorias';
-import { fontes } from '../../src/theme/fontes';
+import { cores, espacamentos } from '../../src/theme';
 import { mesmoNomeDeCategoria } from '../../src/utils/categorias';
 import { exclusaoBloqueadaPorComprovantes, mensagemDeErro } from '../../src/utils/erros';
 import { validarCategoria } from '../../src/utils/validacoes';
-
-export function isCategoriaPadrao(nome) {
-  return normalizarNomeCategoria(nome) === 'outros';
-}
-
-function ItemCategoria({ item, onEditar, onExcluir }) {
-  const padrao = isCategoriaPadrao(item.nome);
-
-  return (
-    <View style={estilos.cartaoItem}>
-      <View style={estilos.infoCategoria}>
-        <IconeCategoria nome={item.nome} tamanho={38} />
-        <Text style={estilos.nomeCategoria} numberOfLines={1}>
-          {item.nome}
-        </Text>
-      </View>
-
-      {padrao ? (
-        <View
-          style={estilos.tagPadrao}
-          accessible
-          accessibilityLabel="Categoria padrão, não pode ser alterada"
-        >
-          <Ionicons name="lock-closed-outline" size={16} color={cores.textoSecundario} />
-          <Text style={estilos.textoPadrao}>Padrão</Text>
-        </View>
-      ) : (
-        <View style={estilos.acoes}>
-          <Pressable
-            onPress={() => onEditar(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`Editar categoria ${item.nome}`}
-            hitSlop={6}
-            style={({ pressed }) => [estilos.botaoAcao, estilos.botaoEditar, pressed && estilos.botaoPressionado]}
-          >
-            <Ionicons name="create-outline" size={18} color={cores.primaria} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => onExcluir(item)}
-            accessibilityRole="button"
-            accessibilityLabel={`Excluir categoria ${item.nome}`}
-            hitSlop={6}
-            style={({ pressed }) => [estilos.botaoAcao, estilos.botaoExcluir, pressed && estilos.botaoPressionado]}
-          >
-            <Ionicons name="trash-outline" size={18} color={cores.perigo} />
-          </Pressable>
-        </View>
-      )}
-    </View>
-  );
-}
 
 export default function Categorias() {
   const [categorias, setCategorias] = useState([]);
@@ -260,22 +207,11 @@ export default function Categorias() {
 
   return (
     <View style={estilos.container}>
+      <StatusBar style="light" />
       <CabecalhoTela
         titulo="Categorias"
         subtitulo="Organize seus tipos de despesa"
         variante="simples"
-        acao={
-          <Pressable
-            onPress={abrirModalCriar}
-            accessibilityRole="button"
-            accessibilityLabel="Nova categoria"
-            style={({ pressed }) => [estilos.botaoNovaCategoria, pressed && estilos.botaoPressionado]}
-          >
-            <Text style={estilos.textoNovaCategoria}>
-              + Nova{'\n'}categoria
-            </Text>
-          </Pressable>
-        }
       />
 
       <View style={estilos.conteudo}>
@@ -292,13 +228,14 @@ export default function Categorias() {
           />
         ) : (
           <FlatList
+            testID="lista-de-categorias"
             data={categorias}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <ItemCategoria
                 item={item}
-                onEditar={abrirModalEditar}
-                onExcluir={abrirModalExcluir}
+                aoEditar={abrirModalEditar}
+                aoExcluir={abrirModalExcluir}
               />
             )}
             contentContainerStyle={estilos.listaConteudo}
@@ -316,6 +253,14 @@ export default function Categorias() {
           />
         )}
       </View>
+
+      <BotaoFlutuante
+        icone="add"
+        tamanhoDoIcone={32}
+        rotulo="Nova categoria"
+        dica="Abre a janela para criar uma categoria"
+        onPress={abrirModalCriar}
+      />
 
       <ModalCategoria
         visivel={modalCriarVisivel}
@@ -374,90 +319,13 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   mensagemToast: {
-    marginHorizontal: espacamentos.lg,
+    marginHorizontal: espacamentos.xl,
     marginTop: espacamentos.sm,
   },
+  // Margem de 20 em volta dos cartões, como no Figma; embaixo sobra espaço para o último
+  // cartão rolar para cima do botão flutuante.
   listaConteudo: {
-    paddingHorizontal: espacamentos.lg,
-    paddingTop: espacamentos.lg,
-    paddingBottom: espacamentos.xxl,
-  },
-  botaoNovaCategoria: {
-    backgroundColor: cores.sucesso,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: raios.botaoIcone,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...sombras.leve,
-  },
-  textoNovaCategoria: {
-    fontFamily: fontes.titulo,
-    fontSize: 13,
-    lineHeight: 17,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  cartaoItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: cores.cartao,
-    borderRadius: raios.cartaoItem,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: cores.bordaSuave,
-    ...sombras.item,
-  },
-  infoCategoria: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-    marginRight: 8,
-  },
-  nomeCategoria: {
-    fontFamily: fontes.titulo,
-    fontSize: 16,
-    lineHeight: 24,
-    color: cores.textoPrincipal,
-    flex: 1,
-  },
-  tagPadrao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  textoPadrao: {
-    fontFamily: fontes.textoNegrito,
-    fontSize: 12,
-    lineHeight: 18,
-    color: cores.textoSecundario,
-  },
-  acoes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  botaoAcao: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  botaoEditar: {
-    backgroundColor: cores.campoFundo,
-    borderColor: cores.borda,
-  },
-  botaoExcluir: {
-    backgroundColor: cores.perigoFundo,
-    borderColor: cores.perigoBorda,
-  },
-  botaoPressionado: {
-    opacity: 0.8,
+    padding: espacamentos.xl,
+    paddingBottom: ESPACO_PARA_O_BOTAO,
   },
 });

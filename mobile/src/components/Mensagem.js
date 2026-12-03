@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { cores, raios } from '../theme';
 import { fontes } from '../theme/fontes';
@@ -20,6 +21,12 @@ const TIPOS = {
 
 export function Mensagem({ texto, tipo = 'sucesso', estilo }) {
   const visual = TIPOS[tipo] || TIPOS.sucesso;
+
+  // O iOS não anuncia sozinho o papel de alerta: sem isto, quem usa o VoiceOver não ficaria
+  // sabendo que a ação deu certo (ou errado).
+  useEffect(() => {
+    if (texto) AccessibilityInfo.announceForAccessibility(texto);
+  }, [texto]);
 
   return (
     <View
