@@ -7,12 +7,29 @@ export const MENSAGEM_FORMATO_INVALIDO = 'Recebemos uma resposta inválida do se
 // tratado como lista ou mês sem gastos (seção 8 do documento de regras).
 export class RespostaFormatoInvalidoError extends Error {}
 
+function categoriaDoResumoValida(categoria) {
+  return Boolean(
+    categoria
+    && typeof categoria.categoriaId === 'string'
+    && categoria.categoriaId !== ''
+    && typeof categoria.nome === 'string'
+    && typeof categoria.total === 'number'
+    && Number.isFinite(categoria.total)
+    && typeof categoria.quantidade === 'number'
+  );
+}
+
+// Além do total, da quantidade e do mês, cada categoria precisa ter id, nome e total
+// numérico: uma categoria sem total virava "R$ NaN" na tela.
 export function resumoValido(dados) {
   return Boolean(
     dados
     && typeof dados.mes === 'string'
+    && /^\d{4}-\d{2}$/.test(dados.mes)
     && typeof dados.total === 'number'
+    && Number.isFinite(dados.total)
     && typeof dados.quantidade === 'number'
     && Array.isArray(dados.porCategoria)
+    && dados.porCategoria.every(categoriaDoResumoValida)
   );
 }
