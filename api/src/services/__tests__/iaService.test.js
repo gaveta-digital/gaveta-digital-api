@@ -274,6 +274,44 @@ describe('iaService', () => {
       );
     });
 
+    describe('data de hoje no prompt', () => {
+      // só o relógio é falso: o resto (timers, promises) segue normal
+      const SO_A_DATA = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'performance'];
+      afterEach(() => jest.useRealTimers());
+
+      test('diz à IA que dia é hoje, para ela não tratar o ano atual como futuro', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-03T15:00:00Z'), doNotFake: SO_A_DATA });
+        global.fetch.mockResolvedValueOnce(respostaIA(DADOS_VAZIOS));
+
+        await iaService.analisarComprovante(imagemBuffer, 'image/jpeg', categorias);
+
+        const prompt = corpoDaChamada().messages[0].content[0].text;
+        expect(prompt).toContain('Hoje é 2026-12-03');
+        expect(prompt).toContain('datas até hoje são válidas, inclusive as do ano atual');
+      });
+
+      test('usa o dia de Fortaleza, mesmo quando em UTC já virou o dia seguinte', async () => {
+        // 01:30 UTC do dia 4 ainda é 22:30 do dia 3 em Fortaleza
+        jest.useFakeTimers({ now: new Date('2026-12-04T01:30:00Z'), doNotFake: SO_A_DATA });
+        global.fetch.mockResolvedValueOnce(respostaIA(DADOS_VAZIOS));
+
+        await iaService.analisarComprovante(imagemBuffer, 'image/jpeg', categorias);
+
+        const prompt = corpoDaChamada().messages[0].content[0].text;
+        expect(prompt).toContain('Hoje é 2026-12-03');
+        expect(prompt).not.toContain('Hoje é 2026-12-04');
+      });
+
+      test('muda com o dia: em outro ano, o prompt traz a data daquele dia', async () => {
+        jest.useFakeTimers({ now: new Date('2027-02-10T12:00:00Z'), doNotFake: SO_A_DATA });
+        global.fetch.mockResolvedValueOnce(respostaIA(DADOS_VAZIOS));
+
+        await iaService.analisarComprovante(imagemBuffer, 'image/jpeg', categorias);
+
+        expect(corpoDaChamada().messages[0].content[0].text).toContain('Hoje é 2027-02-10');
+      });
+    });
+
     test('escapa aspas no nome da categoria ao montar o prompt', async () => {
       global.fetch.mockResolvedValueOnce(respostaIA(DADOS_VAZIOS));
 

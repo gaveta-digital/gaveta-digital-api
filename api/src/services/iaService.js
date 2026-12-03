@@ -41,8 +41,20 @@ function sanitizarParaLog(texto) {
   return texto.split(chave).join('***');
 }
 
+// data de hoje (YYYY-MM-DD) no horário de Fortaleza, o mesmo que a API usa para recusar data futura
+function dataDeHojeEmFortaleza() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
 // monta o texto que vai pra ia, com a lista de categorias do usuário
 function montarPrompt(categorias) {
+  // a ia não sabe que dia é hoje e tratava o ano atual como "futuro", devolvendo a data nula
+  const hoje = dataDeHojeEmFortaleza();
   const listaCategorias = categorias.length > 0
     ? categorias
         .map((categoria) => {
@@ -69,7 +81,7 @@ Analise a imagem do comprovante e responda SOMENTE com um JSON válido, sem text
 Regras obrigatórias:
 - NUNCA invente ou "alucine" um dado. Se não conseguir identificar um campo com segurança, retorne null nesse campo. É preferível null a um dado errado.
 - "categoriaId" deve ser exatamente um dos ids listados acima, ou null se nenhuma categoria da lista se encaixar.
-- "data" deve estar no formato YYYY-MM-DD, representar uma data de calendário real e nunca uma data futura. Se não identificar a data, retorne null.
+- "data" deve estar no formato YYYY-MM-DD, representar uma data de calendário real e nunca ser posterior a hoje. Hoje é ${hoje}: datas até hoje são válidas, inclusive as do ano atual. Se não identificar a data, retorne null.
 - "valor" deve ser um número (sem símbolo de moeda, sem separador de milhares, com ponto decimal), maior que zero. Se não identificar o valor, retorne null.
 - "estabelecimento" deve ser o nome do local. Se não identificar, retorne null.
 - Se algum dígito do valor ou da data não estiver nítido, retorne null nesse campo em vez de adivinhar.
