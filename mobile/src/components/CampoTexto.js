@@ -88,7 +88,7 @@ export function CampoTexto({
         {iconeDireita ? (
           <Pressable
             onPress={onPressIconeDireita}
-            hitSlop={10}
+            hitSlop={14}
             accessibilityRole="button"
             accessibilityLabel={labelIconeDireita}
           >
