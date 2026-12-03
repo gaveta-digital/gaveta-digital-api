@@ -1,43 +1,50 @@
-Protótipo — Gaveta Digital
-Link do protótipo: https://www.figma.com/design/EK3DWo4GZUesKuCitrI8Vq/GavetaDigital?node-id=0-1&t=3MUQBYzFg52aRHla-1
+# Protótipo — Gaveta Digital
 
-Ferramenta: Figma
+**Link do protótipo:** (https://www.figma.com/design/EK3DWo4GZUesKuCitrI8Vq/GavetaDigital?node-id=0-1&t=AQ3Nxb4Ze1eGb8HJ-1)  
+**Ferramenta:** Figma — protótipo elaborado por Maria Barros.
 
-Telas 
-1. Login 
-2. Lista de Comprovantes 
+---
+
+## Identidade Visual
+- **Cor primária:** Azul-marinho (`#1A237E`)
+- **Cor de destaque / acento:** Ciano (`#5CD6EB`)
+- **Confirmação / Ações principais:** Verde (`#2E7D32`)
+
+---
+
+## Telas da Etapa 1
+
+1. Login
+2. Lista de Comprovantes
 3. Câmera (Capturar Recibo)
 4. Processamento (IA Processando)
 5. Revisão do Recibo (edição pós-IA)
 
-Fluxo de navegação
-Login → Lista → Câmera → Processamento → Revisão → Lista Em caso de erro na Revisão: Revisão → Câmera
+---
 
-O que já está implementado na API (Etapa 1)
-* Cadastro e login (e-mail + senha, JWT)
-* CRUD de Categoria
-* CRUD de Comprovante
-* Integração real com IA (Gemini): extração de estabelecimento, data, valor e categoria a partir da imagem
-* Categoria escolhida pela IA a partir da lista de categorias do próprio usuário (fallback: "Outros")
-* Persistência em banco de dados
+## Telas adicionadas na Etapa 2
 
-O que é visão de produto (protótipo, não implementado nesta etapa)
+A Etapa 2 exige cadastro, consulta, edição e exclusão pela interface do aplicativo. Para isso, o protótipo ganha cinco telas novas:
 
-Elementos visuais presentes no protótipo que representam a proposta completa do produto, mas que não fazem parte do escopo da API construída na Etapa 1:
-* Login social (Google / Apple)
-* Recuperação de senha ("Esqueci minha senha")
-* Busca textual de comprovantes
-* Filtro por categoria na listagem
-* Resumo financeiro do mês (total gasto, contagem) — se implementado no app, pode ser calculado no front a partir da lista já retornada por GET /comprovantes, sem precisar de endpoint novo
-* Avatar/foto de perfil do usuário — campo não existe no model Usuario
-* Escolha de imagem pela galeria do celular — a tela de Câmera do protótipo captura a foto na hora; a API em si aceita qualquer imagem enviada em `POST /comprovantes` (câmera ou galeria), mas a opção de abrir a galeria ainda não está na tela do protótipo
+6. **Cadastro** (`POST /auth/register`) — aberta pelo link "Criar Conta" do Login (inclui validação de erro de e-mail abaixo do campo).
+7. **Resumo do mês** (`GET /comprovantes/resumo`) — seletor de mês, total gasto, contagem de comprovantes e barras horizontais por categoria, aberta pelo card de resumo da Lista (com estado `"Nenhum gasto neste mês"`).
+8. **Detalhe do comprovante** (`GET /comprovantes/:id`, `PATCH /comprovantes/:id`, `DELETE /comprovantes/:id`) — foto original, dados, botões de editar e excluir.
+9. **Categorias** (`GET /categorias`, `POST /categorias`, `PATCH /categorias/:id`, `DELETE /categorias/:id`) — listar, criar, renomear e excluir categorias; a categoria `"Outros"` aparece protegida com cadeado.
+10. **Perfil** (`GET /usuarios/me`, `PATCH /usuarios/me`) — círculo com as iniciais do nome, exibição de nome e e-mail, botão de editar nome e botão de sair em vermelho.
 
-Elementos visuais sem correspondência funcional direta na API
-* Etapas de progresso durante o processamento ("Detectando texto", "Validando campos", "Categorizando"): a API responde em uma única chamada síncrona ao Gemini — essas etapas são uma representação visual de espera (UX), não múltiplas chamadas reais.
+O protótipo também cobre todos os estados exigidos: **lista vazia**, **busca sem resultado**, **falha de conexão**, **imagem ilegível**, **confirmação de exclusão/descarte**, **mensagem curta de sucesso (toast)** e **carregamento (loading)**.
 
-Correção aplicada
-* Indicador de "% de confiança da IA" (ex: "92% confiança") foi removido da tela de Revisão do Recibo — a API do Gemini não retorna um score de confiança para este tipo de extração; exibir esse número seria apresentar um dado que o sistema não gera de fato.
+---
 
-Fluxo de criação do comprovante (definição)
+## Navegação
 
-O comprovante só é persistido no banco (POST /comprovantes) no momento em que o usuário confirma na tela de Revisão ("Salvar no Histórico"). Antes disso, os dados extraídos pela IA ficam apenas em memória no app — não existe conceito de "rascunho" salvo no banco.
+```text
+Login ⇄ Cadastro
+  ↓
+Abas: [Comprovantes] [Categorias] [Perfil]
+
+Comprovantes → Resumo do mês
+Comprovantes → Detalhe → (Editar | Excluir)
+Comprovantes → Captura → Processando → Revisão → Comprovantes
+                              ↓ (imagem ilegível)
+                           Captura

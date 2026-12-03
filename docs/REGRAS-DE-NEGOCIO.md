@@ -4,7 +4,7 @@
 
 ## 1. Usuario
 
-**Escopo atual:** cadastro via `POST /usuarios` e autenticação via `POST /login`. Consulta de perfil, edição de perfil e exclusão de conta não fazem parte desta entrega. Os caminhos são relativos ao prefixo `/api` da aplicação.
+**Escopo atual:** cadastro via `POST /usuarios` e autenticação via `POST /login`. Na Etapa 2 entram a consulta do próprio perfil (`GET /usuarios/me`) e a edição do próprio nome (`PATCH /usuarios/me`). Exclusão de conta e alteração de e-mail ou senha não fazem parte desta entrega. Os caminhos são relativos ao prefixo `/api` da aplicação.
 
 | Campo   | Regras                                                                                                                                                                                                                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -18,7 +18,7 @@
 - Remover espaços no início e no fim antes de validar o tamanho e salvar.
 - Rejeitar campo ausente, `null`, string vazia e texto composto apenas por espaços.
 - Aceitar de 2 a 100 caracteres após remover espaços das extremidades.
-- Permitir letras, incluindo acentuadas, espaços, hífen e apóstrofo. Exigir pelo menos uma letra e rejeitar números e demais caracteres.
+- Permitir letras, incluindo acentuadas, espaços, hífen, apóstrofo e ponto (para abreviações, como `"Maria J. Silva"`). Exigir pelo menos uma letra e rejeitar números e demais caracteres.
 - Não exigir sobrenome e permitir que usuários diferentes tenham o mesmo nome.
 - Retornar `400 Bad Request` quando o nome não atender a essas regras.
 - O nome é solicitado no cadastro; a autenticação utiliza e-mail e senha.
@@ -29,10 +29,11 @@
 | ---------------------------------- | -------------------------------- |
 | `"Ana"`                            | Aceitar, sem exigir sobrenome.   |
 | `"João D'Ávila"` ou `"Anne-Marie"` | Aceitar.                         |
+| `"Maria J. Silva"`                 | Aceitar: ponto de abreviação.    |
 | `" Maria "`                        | Aceitar e salvar como `"Maria"`. |
 | `"Maria 2026"` ou `"123"`          | Rejeitar: contém números.        |
 | `"A"`                              | Rejeitar: menos de 2 caracteres. |
-| `"--"`                             | Rejeitar: não contém letra.      |
+| `"--"` ou `".."`                   | Rejeitar: não contém letra.      |
 | `null`, `""` ou `"   "`            | Rejeitar: nome não preenchido.   |
 | `123`, `true`, `[]` ou `{}`        | Rejeitar: não é string.          |
 
@@ -81,6 +82,15 @@
 - E-mail já cadastrado → `409 Conflict`
 - Campos obrigatórios ausentes → `400 Bad Request`
 - Login com credenciais erradas → `401 Unauthorized`
+
+**Perfil do usuário (Etapa 2):**
+
+- `GET /usuarios/me` e `PATCH /usuarios/me` exigem autenticação e operam sempre sobre o usuário do token; não recebem `id` na rota.
+- `GET /usuarios/me` retorna `200 OK` com `id`, `nome` e `email`, sem senha nem hash.
+- `PATCH /usuarios/me` aceita somente o campo `nome`, com as mesmas regras de validação do cadastro. Qualquer outro campo (como `email` ou `senha`) ou corpo vazio retorna `400 Bad Request`, sem aplicar alterações.
+- Quando a edição for concluída, retornar `200 OK` com `id`, `nome` e `email` atualizados.
+
+**Validade do token (Etapa 2):** o token JWT emitido no login vale 7 dias, para o aplicativo manter o usuário conectado entre usos. Token expirado retorna `401 Unauthorized`.
 
 ---
 
@@ -169,6 +179,7 @@
 | `data`            | string ou null | Data real no formato `YYYY-MM-DD`. Pode ser `null` se não identificada. Aceitar hoje ou datas passadas; não permitir data futura, considerando o fuso `America/Fortaleza`.                                                      |
 | `valor`           | number ou null | Número maior que zero e menor ou igual a 9.999.999,99, com até duas casas decimais. Pode ser `null` se não identificado. Editável pelo proprietário do comprovante.                                                             |
 | `categoriaId`     | FK             | Deve apontar para uma categoria do proprietário do comprovante. Se a IA não retornar uma categoria válida desse usuário, usar a categoria `Outros` dele (nunca salvar `null`). Pode ser alterado manualmente pelo proprietário. |
+| `observacoes`     | string ou null | Opcional. Até 500 caracteres após remover espaços das extremidades *(limite da Etapa 2)*. Texto vazio ou só com espaços vira `null`. Preenchido apenas pelo usuário; a IA não preenche este campo. |
 | `imagemUrl`       | string         | Referência interna ao arquivo armazenado, preenchida pelo backend a partir do upload. Obrigatória: sem imagem, não existe comprovante. Não é uma URL pública nem um endereço informado pelo cliente.                            |
 | `usuarioId`       | FK             | Obrigatório, preenchido automaticamente pelo usuário logado (nunca vem do corpo da requisição, por segurança).                                                                                                                  |
 
@@ -190,6 +201,30 @@
 - Listar apenas os comprovantes do usuário autenticado.
 - Ordenar pelos cadastrados mais recentemente primeiro, usando a data de criação do registro, não a data extraída da imagem.
 - Aplicar paginação com 20 registros por página por padrão e no máximo 100 registros por requisição.
+- **Filtro por categoria (Etapa 2):** o parâmetro opcional `categoriaId` restringe a lista a uma categoria. Ela precisa pertencer ao usuário autenticado; `categoriaId` inválido, inexistente ou de outro usuário retorna `400 Bad Request`.
+- **Busca (Etapa 2):** o parâmetro opcional `busca` filtra os comprovantes cujo `estabelecimento` ou `observacoes` contenham o texto, sem diferenciar maiúsculas e minúsculas. Remover espaços das extremidades; busca vazia é ignorada; mais de 100 caracteres retorna `400 Bad Request`.
+- Filtro, busca e paginação podem ser combinados: a paginação se aplica ao resultado já filtrado.
+
+**Resumo do mês (Etapa 2):**
+
+- `GET /comprovantes/resumo`, com autenticação, considera apenas os comprovantes do usuário autenticado.
+- O parâmetro opcional `mes`, no formato `YYYY-MM`, escolhe o mês. Sem ele, usar o mês atual no fuso `America/Fortaleza`. Formato inválido ou mês futuro retorna `400 Bad Request`.
+- O mês de cada comprovante é o da sua `data`. Quando `data` for `null`, usar a data de cadastro do registro, no fuso `America/Fortaleza`.
+- Retornar `200 OK` com `mes`, `total` (soma dos valores), `quantidade` e `porCategoria`, uma lista com `categoriaId`, `nome`, `total` e `quantidade` de cada categoria que tenha comprovantes no mês, da maior para a menor soma.
+- Comprovantes com `valor` `null` contam em `quantidade`, mas não somam em `total`.
+- Mês sem comprovantes retorna `total` 0, `quantidade` 0 e `porCategoria` vazia.
+
+```json
+{
+  "mes": "2026-09",
+  "total": 546.7,
+  "quantidade": 6,
+  "porCategoria": [
+    { "categoriaId": "…", "nome": "Material", "total": 295.5, "quantidade": 2 },
+    { "categoriaId": "…", "nome": "Alimentação", "total": 106.3, "quantidade": 2 }
+  ]
+}
+```
 
 **Upload e acesso à imagem:**
 
@@ -217,13 +252,28 @@ Todas as respostas abaixo devem seguir o formato `{ "erro": "mensagem" }`.
 - Uma imagem válida, mas ilegível para a IA, segue o tratamento de `422 Unprocessable Entity` da seção 4; não se confunde com arquivo corrompido.
 - Se a conexão for interrompida, a API pode não conseguir entregar uma resposta. Nesse caso, a apresentação da falha de envio ao usuário cabe ao frontend.
 
+**Envio repetido (sem duplicar):** se a conexão cai depois de a API receber a foto, o app não sabe se o comprovante foi criado e tenta de novo. Para essa nova tentativa não criar um segundo comprovante (e gastar outra leitura da IA), o cliente envia o cabeçalho opcional `Idempotency-Key`, um código único por foto (um UUID serve; de 8 a 64 caracteres entre letras, números, `_` e `-`), e repete **a mesma chave** nas tentativas da mesma foto.
+
+| Situação | Resposta |
+| -------- | -------- |
+| Chave nova | `201 Created`, cria o comprovante normalmente. |
+| Chave que já criou um comprovante (do mesmo usuário) | `200 OK` com o comprovante já criado, sem chamar a IA nem criar outro. |
+| Chave de um envio ainda em andamento | `409 Conflict` com "Este envio ainda está sendo processado. Aguarde um instante e tente de novo."; o app tenta de novo em instantes e recebe o `200`. |
+| Envio que falhou (`422`, `503` ou erro interno) | A chave fica livre: repetir a mesma chave tenta ler a foto de novo. |
+| Comprovante da chave já foi excluído | A chave vale de novo e cria outro comprovante. |
+| Envio em andamento há mais de 2 minutos | É tratado como abandonado (por exemplo, o servidor caiu no meio): a chave é liberada. |
+| Chave fora do formato | `400 Bad Request` com "Chave de envio inválida." |
+| Sem o cabeçalho | Funciona como antes, sem proteção contra repetição. |
+
+- A chave vale por usuário: a mesma chave de outro usuário nunca devolve o comprovante do primeiro.
+- As chaves ficam na tabela `chave_de_envio` (uma linha por envio, apagada junto com o usuário).
 **Fluxo de criação a partir da imagem:**
 
 1. O cliente envia o arquivo da foto e o token de autenticação.
 2. A API valida a autenticação e identifica o usuário, sem aceitar que o cliente escolha o proprietário do comprovante.
 3. A API valida o formato e o tamanho do arquivo, armazena a imagem e obtém sua referência interna.
-4. A API busca as categorias do usuário e envia ao Gemini o conteúdo da imagem junto com essa lista. A referência interna do armazenamento, sozinha, não fornece a imagem ao Gemini.
-5. O Gemini retorna os dados extraídos (`estabelecimento`, `data`, `valor` e `categoriaId`) ou indica imagem ilegível, conforme a seção 4.
+4. A API busca as categorias do usuário e envia à IA o conteúdo da imagem junto com essa lista. A referência interna do armazenamento, sozinha, não fornece a imagem à IA.
+5. A IA retorna os dados extraídos (`estabelecimento`, `data`, `valor` e `categoriaId`) ou indica imagem ilegível, conforme a seção 4.
 6. A API valida os dados retornados e a categoria segundo as regras deste documento; não persiste a resposta da IA sem validação.
 7. Em caso de sucesso, a API reúne os dados, a referência interna da imagem e o `usuarioId` autenticado, salva o comprovante e retorna `201 Created`. Campos não identificados podem permanecer `null` conforme suas regras; a categoria usa o fallback definido.
 
@@ -272,19 +322,19 @@ Todas as respostas abaixo devem seguir o formato `{ "erro": "mensagem" }`.
 
 ---
 
-## 4. Comportamento da IA (Gemini) — regras de decisão
+## 4. Comportamento da IA (Groq) — regras de decisão
 
 ### Classificação nas categorias do usuário
 
 1. A API identifica o usuário autenticado e busca apenas as categorias dele.
-2. Em cada solicitação de leitura, envia ao Gemini a imagem e a lista de IDs e nomes dessas categorias como contexto. Não é necessário treinar o modelo nem conceder acesso direto ao banco.
+2. Em cada solicitação de leitura, envia à IA a imagem e a lista de IDs e nomes dessas categorias como contexto. Não é necessário treinar o modelo nem conceder acesso direto ao banco.
 3. A IA deve escolher uma categoria da lista e retornar seu `categoriaId`, ou retornar `null` quando nenhuma categoria for adequada ou não conseguir classificar.
 4. Antes de salvar, a API verifica se a categoria retornada existe e pertence ao usuário. Um ID inexistente, de outro usuário ou uma classificação ausente não deve ser usado; nesses casos, atribuir `Outros` do proprietário do comprovante.
 5. O proprietário pode editar a categoria do comprovante depois, mesmo quando a IA tiver classificado com sucesso, escolhendo outra categoria sua.
 6. Se a categoria desejada ainda não existir, o usuário pode criá-la pelo CRUD de categorias e depois selecioná-la no comprovante. Selecionar `Outros` não cria uma categoria personalizada automaticamente.
 
 - Alterar a categoria de um comprovante muda apenas o vínculo daquele registro. Renomear uma categoria altera o nome exibido para todos os comprovantes vinculados a ela.
-- O fallback de categoria não substitui o tratamento de imagem ilegível ou falha na chamada ao Gemini descrito abaixo.
+- O fallback de categoria não substitui o tratamento de imagem ilegível ou falha na chamada à IA descrito abaixo.
 
 ### Caso 1: Imagem boa, campo específico não identificado
 
@@ -298,11 +348,11 @@ Exemplo: a foto é nítida, mas a data está cortada fora do enquadramento.
 - Não corrigir por adivinhação, truncar ou arredondar silenciosamente um campo inválido.
 - Para `categoriaId` inválido ou não identificado, usar `Outros` do usuário, conforme o fluxo de classificação, nunca `null`.
 - Essa tolerância vale para campos extraídos pela IA. Na edição manual, dados inválidos retornam `400 Bad Request`, sem aplicar nenhuma das alterações solicitadas.
-- Essa regra não transforma imagem ilegível ou falha na chamada ao Gemini em criação bem-sucedida; esses casos continuam sujeitos aos tratamentos abaixo.
+- Essa regra não transforma imagem ilegível ou falha na chamada à IA em criação bem-sucedida; esses casos continuam sujeitos aos tratamentos abaixo.
 
 ### Caso 2: Imagem ruim/ilegível (borrada, escura, não é um comprovante)
 
-→ **Regra:** o Gemini deve ser instruído (no prompt) a indicar isso explicitamente, por exemplo devolvendo um campo `"erro": "imagem ilegível"` em vez de inventar dados.
+→ **Regra:** a IA deve ser instruída (no prompt) a indicar isso explicitamente, por exemplo devolvendo um campo `"erro": "imagem ilegível"` em vez de inventar dados.
 → A API, ao identificar esse campo de erro na resposta, **não cria o comprovante** e retorna `422 Unprocessable Entity` com uma mensagem clara, tipo:
 
 ```json
@@ -311,7 +361,7 @@ Exemplo: a foto é nítida, mas a data está cortada fora do enquadramento.
 }
 ```
 
-### Caso 3: Falha na chamada à API do Gemini (fora do ar, timeout, limite excedido)
+### Caso 3: Falha na chamada à API da IA (fora do ar, timeout, limite excedido)
 
 → **Regra:** tratar como erro de integração, não repassar o erro técnico bruto pro usuário. Retornar `503 Service Unavailable` com mensagem amigável:
 
@@ -321,7 +371,7 @@ Exemplo: a foto é nítida, mas a data está cortada fora do enquadramento.
 }
 ```
 
-### Resposta do Gemini que não pode ser interpretada
+### Resposta da IA que não pode ser interpretada
 
 - Se a resposta inteira não puder ser interpretada como o resultado esperado, tratar como falha de integração e retornar `503 Service Unavailable`, com a mesma mensagem amigável de indisponibilidade acima.
 - Não criar o comprovante e remover a imagem já armazenada daquele upload, conforme a regra de limpeza em caso de falha.
@@ -331,7 +381,17 @@ Exemplo: a foto é nítida, mas a data está cortada fora do enquadramento.
 
 - Orientar a IA a indicar imagem ilegível quando estiver tão borrada, escura, cortada ou ilegível que não permita interpretar o comprovante.
 - Se o comprovante puder ser interpretado, mas um campo específico não estiver legível, retornar `null` nesse campo, sem rejeitar toda a imagem.
+- Se algum dígito do valor ou da data não estiver nítido, retornar `null` nesse campo em vez de adivinhar.
 - Não adotar uma porcentagem arbitrária de visibilidade declarada pela IA como critério de aceitação. Usar os critérios de legibilidade acima e não inventar informações.
+
+### Modelos e tentativas
+
+- A lista de modelos fica na variável de ambiente `IA_MODELOS`, em ordem de preferência, separada por vírgulas. Sem a variável, a API usa o modelo padrão `qwen/qwen3.8-27b` *(Etapa 2)*. O endereço do provedor fica em `IA_BASE_URL` (padrão: `https://api.groq.com/openai/v1`) e a chave em `IA_API_KEY`.
+- Os modelos precisam aceitar imagem e resposta em JSON.
+- Cada tentativa tem tempo limite de 15 segundos. Timeout ou `503` do provedor levam à próxima tentativa, sem espera.
+- `429` (limite de requisições): se o cabeçalho `retry-after` indicar até 5 segundos, a API espera e tenta mais uma vez; caso contrário, responde `503` na hora, sem tentar outro modelo.
+- Esgotadas as tentativas, a API responde `503`, conforme o Caso 3.
+- Cada tentativa gera um registro de uso da IA (seção 9).
 
 ### Regra geral de ouro
 
@@ -354,18 +414,18 @@ Todas as rotas devem seguir o mesmo formato de erro, pra facilitar tratamento no
 
 | Código | Quando usar                                                                     |
 | ------ | ------------------------------------------------------------------------------- |
-| 200    | Requisição OK (GET, PUT, PATCH)                                                 |
+| 200    | Requisição OK (GET, PUT, PATCH); também o envio repetido de um comprovante, que devolve o já criado |
 | 201    | Recurso criado com sucesso (POST)                                               |
 | 204    | Recurso removido com sucesso (DELETE)                                           |
 | 400    | Dados inválidos / campo obrigatório ausente                                     |
 | 401    | Não autenticado (sem token ou token inválido)                                   |
 | 403    | Autenticado, mas sem permissão (ex: tentar editar comprovante de outro usuário) |
 | 404    | Recurso não encontrado                                                          |
-| 409    | Conflito (e-mail duplicado, categoria duplicada)                                |
+| 409    | Conflito (e-mail duplicado, categoria duplicada, envio de comprovante ainda em andamento) |
 | 413    | Arquivo enviado excede o limite de tamanho permitido                            |
 | 415    | Formato de arquivo enviado não suportado                                        |
 | 422    | Dados semanticamente inválidos (ex: imagem ilegível pela IA)                    |
-| 503    | Serviço externo (Gemini) indisponível                                           |
+| 503    | Serviço externo (IA) indisponível                                           |
 | 500    | Erro interno inesperado                                                         |
 
 ---
@@ -375,4 +435,69 @@ Todas as rotas devem seguir o mesmo formato de erro, pra facilitar tratamento no
 - Nenhuma rota de `Comprovante` ou `Categoria` deve funcionar sem autenticação (token).
 - Um usuário só pode ver, editar ou excluir **seus próprios** comprovantes — nunca de outro usuário, mesmo sabendo o `id`.
 - Um usuário só pode acessar e gerenciar suas próprias categorias. Um comprovante só pode ser vinculado a uma categoria do mesmo proprietário.
-- A chave da API do Gemini nunca deve aparecer em nenhuma resposta da API nem em log de erro.
+- A chave da API da IA (`IA_API_KEY`) nunca deve aparecer em nenhuma resposta da API nem em log de erro.
+- O aplicativo nunca chama a IA diretamente nem guarda a chave: toda leitura passa pela API.
+- No aplicativo, o token fica no armazenamento seguro do dispositivo (`expo-secure-store`) e é apagado ao sair.
+
+---
+
+## 8. Aplicativo mobile (Etapa 2)
+
+O aplicativo valida os dados antes de enviar, para dar retorno imediato ao usuário. A API continua validando tudo e é a fonte da verdade: as regras do app espelham as das seções acima.
+
+### Validações nos formulários
+
+| Formulário | Regras no app |
+| ---------- | ------------- |
+| Login | E-mail com formato válido; senha preenchida. |
+| Cadastro | Nome com as regras da seção 1; e-mail válido; senha com 8 ou mais caracteres, letra maiúscula, letra minúscula e número; confirmação igual à senha (a confirmação não é enviada à API). |
+| Categoria | Nome de 1 a 50 caracteres, com pelo menos uma letra. |
+| Revisão e edição do comprovante | Valor digitado com vírgula ("150,50") e convertido para número; maior que zero, até duas casas decimais e até 9.999.999,99. Data escolhida em seletor que não permite datas futuras. Estabelecimento até 150 e observações até 500 caracteres. Categoria escolhida entre as do usuário. |
+| Perfil | Nome com as regras da seção 1. |
+
+### Comportamento diante das respostas
+
+| Situação | O que o app faz |
+| -------- | --------------- |
+| Requisição em andamento | Mostra carregamento e desativa o botão que a disparou, evitando envio duplicado. |
+| Sucesso ao criar, editar ou excluir | Mostra uma mensagem curta de sucesso e atualiza a tela. |
+| `400`, `409`, `413` ou `415` | Mostra a mensagem do campo `erro` junto ao formulário ou à ação. |
+| `409` no envio da foto | "O envio anterior ainda está sendo processado. Aguarde um instante e tente de novo." (a tentativa repetida chegou enquanto a primeira ainda lia a foto). |
+| `401` | Apaga o token salvo e volta ao Login com "Sua sessão expirou. Entre novamente." |
+| `422` na leitura | Volta à Captura com "Não conseguimos ler o comprovante. Tente uma foto mais nítida." |
+| `503` | "Leitura indisponível no momento. Tente novamente em instantes." |
+| Sem resposta do servidor | "Sem conexão com o servidor." com a opção de tentar de novo. |
+| Resposta fora do formato esperado | "Recebemos uma resposta inválida do servidor." |
+| Lista vazia | Explica que ainda não há comprovantes e oferece adicionar o primeiro. |
+| Filtro ou busca sem resultado | "Nenhum comprovante encontrado." |
+| Excluir comprovante ou categoria | Pede confirmação antes de enviar. |
+
+### Fluxo do comprovante no app
+
+1. Captura pela câmera ou pela galeria. O app reduz a imagem (lado maior com cerca de 1280 px) antes do envio, para economizar tempo e tokens.
+2. `POST /comprovantes`: a API lê a imagem e já cria o comprovante. O app gera uma chave (`Idempotency-Key`) por foto e a repete em "Tentar de novo", para um envio repetido não criar um comprovante duplicado.
+3. Revisão: **Salvar** envia `PATCH /comprovantes/:id` com os dados confirmados ou corrigidos; **Descartar** envia `DELETE /comprovantes/:id` após confirmação.
+4. A lista e o resumo são atualizados ao voltar.
+
+---
+
+## 9. Registro de uso da IA (Etapa 2)
+
+Toda tentativa de leitura na IA (Groq) gera um registro `UsoIA`, inclusive as que falham, porque uma imagem ilegível também consome tokens.
+
+| Campo | Regra |
+| ----- | ----- |
+| `usuarioId` | Usuário que enviou a imagem. Preenchido pela API. |
+| `comprovanteId` | Comprovante criado na leitura; `null` quando nenhum foi criado (`422`, `503` ou tentativa que levou à próxima). |
+| `modelo` | Modelo usado na tentativa. |
+| `tokensEntrada` | `usage.prompt_tokens` da resposta do provedor. |
+| `tokensSaida` | `usage.completion_tokens`. |
+| `tokensTotal` | `usage.total_tokens`. |
+| `duracaoMs` | Duração da tentativa, em milissegundos. |
+| `resultado` | `sucesso`, `ilegivel` ou `erro`. |
+
+- Sem resposta da IA (timeout ou falha de rede), os tokens ficam `0` e o resultado é `erro`.
+- Falha ao gravar o registro não pode impedir nem desfazer a criação do comprovante; o problema é apenas registrado em log.
+- Excluir um comprovante não apaga seus registros de uso; o `comprovanteId` passa a `null`.
+- `GET /uso-ia`, com autenticação, retorna somente os dados do próprio usuário: `totalTentativas`, `tokensEntrada`, `tokensSaida`, `tokensTotal`, a lista `porModelo` (modelo, tentativas e tokens) e as `ultimas` 10 tentativas.
+- Os registros de uso não aparecem no aplicativo; são consultados pela API (Swagger ou Postman).
