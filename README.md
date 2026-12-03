@@ -13,11 +13,11 @@
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 |---|---|---|---|---|
-| Cauan Ricardo Ribeiro | 569566 | [(T01A)](https://classroom.google.com/c/ODc1MTg5NDM5OTI5) | Tarde | [@cauanrricardo](https://github.com/cauanrricardo) |
+| Cauan Ricardo Ribeiro | 569566 | T01A | Tarde | [@cauanrricardo](https://github.com/cauanrricardo) |
 | Clidenor Lopes Martins Filho | 566434 | T02A | Noite | [@ClidenorFilho](https://github.com/ClidenorFilho) |
 | João Vitor Rodrigues | 567428 | T02A | Noite | [@Joao-Vitor-Rd](https://github.com/Joao-Vitor-Rd) |
 | Maria José Pinho Barros | 556324 | T02A | Noite | [@dev-mariab](https://github.com/dev-mariab) |
-| Radlei Eugenio Doroth | 568379 | [(T01A)](https://classroom.google.com/c/ODc1MTg5NDM5OTI5) | Tarde | [@radleidoroth](https://github.com/radleidoroth) |
+| Radlei Eugenio Doroth | 568379 | T01A | Tarde | [@radleidoroth](https://github.com/radleidoroth) |
 
 ### Sumário
 
