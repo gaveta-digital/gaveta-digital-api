@@ -7,8 +7,8 @@ import { descreverComprovante } from '../utils/listaComprovantes';
 import { IconeCategoria } from './IconeCategoria';
 
 // Um comprovante na Lista: cartão branco arredondado com o ícone colorido da categoria,
-// nome, data, etiqueta da categoria na cor dela e o valor à direita (frame da Lista do
-// Figma). Dado que falta aparece em cinza ("Sem nome", "Sem data", "Sem valor"). O leitor
+// nome (até 2 linhas, para nomes longos aparecerem melhor), data, etiqueta da categoria na
+// cor dela e o valor à direita (frame da Lista do Figma). Dado que falta aparece em cinza ("Sem nome", "Sem data", "Sem valor"). O leitor
 // de tela lê tudo numa frase só.
 export function CartaoComprovante({ item, nomeCategoria, aoAbrir }) {
   const dados = descreverComprovante(item, nomeCategoria);
@@ -38,11 +38,11 @@ export function CartaoComprovante({ item, nomeCategoria, aoAbrir }) {
 
       <View style={{ flex: 1 }}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={{
             fontFamily: dados.semNome ? fontes.texto : fontes.titulo,
             fontSize: 16,
-            lineHeight: 24,
+            lineHeight: 22,
             color: dados.semNome ? cores.textoFiltro : cores.textoPrincipal,
           }}
         >

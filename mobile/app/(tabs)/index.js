@@ -266,8 +266,6 @@ export default function Comprovantes() {
     />
   ), [categoriasPorId]);
 
-  const primeiroNome = (usuario?.nome || '').trim().split(/\s+/)[0];
-
   const cabecalho = (
     <View>
       <View
@@ -278,10 +276,17 @@ export default function Comprovantes() {
           paddingBottom: 20,
         }}
       >
+        {/* Ao puxar a lista para baixo (iOS), o azul continua acima do topo, junto da hora do
+            celular, em vez de aparecer o fundo cinza e o cabeçalho "descolar". */}
+        <View
+          testID="azul-acima-do-topo"
+          pointerEvents="none"
+          style={{ position: 'absolute', top: -1000, left: 0, right: 0, height: 1000, backgroundColor: cores.primaria }}
+        />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: fontes.texto, fontSize: 14, lineHeight: 21, color: cores.textoSobrePrimaria }}>
-              {primeiroNome ? `Olá, ${primeiroNome}` : 'Olá'}
+              Olá,
             </Text>
             <Text
               accessibilityRole="header"
@@ -291,7 +296,16 @@ export default function Comprovantes() {
               {usuario?.nome || 'Seus comprovantes'}
             </Text>
           </View>
-          <AvatarIniciais nome={usuario?.nome} tamanho={44} />
+          <Pressable
+            onPress={() => router.navigate('/perfil')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir meu perfil"
+            accessibilityHint="Vai para a aba Perfil"
+            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+          >
+            <AvatarIniciais nome={usuario?.nome} tamanho={44} />
+          </Pressable>
         </View>
 
         <CartaoResumoMes
@@ -387,6 +401,9 @@ export default function Comprovantes() {
         onEndReached={carregarMais}
         onEndReachedThreshold={0.4}
         keyboardShouldPersistTaps="handled"
+        // A busca fica no topo da lista: arrastar a lista fecha o teclado, que senão cobriria
+        // os últimos itens.
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl refreshing={atualizando} onRefresh={aoAtualizar} tintColor="#FFFFFF" colors={[cores.primaria]} progressViewOffset={0} />
         }
