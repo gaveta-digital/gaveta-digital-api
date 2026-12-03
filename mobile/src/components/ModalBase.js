@@ -9,10 +9,17 @@ import {
 import { cores, sombras } from '../theme';
 
 // Base dos modais do app: fundo escuro, cartão centralizado e teclado.
-// - tocar no fundo ou no cartão fora de um campo fecha o teclado (não o modal);
+// - tocar no cartão fora de um campo fecha o teclado;
+// - tocar no fundo escuro com o teclado aberto fecha só o teclado (não perde o que foi
+//   digitado por um toque sem querer); com o teclado já fechado, fecha o modal;
 // - o cartão sobe junto com o teclado, que não cobre os botões;
 // - `accessibilityViewIsModal` faz o leitor de tela ignorar a tela de trás.
 export function ModalBase({ visivel, aoFechar, children }) {
+  const aoTocarNoFundo = () => {
+    if (Keyboard.isVisible()) Keyboard.dismiss();
+    else aoFechar?.();
+  };
+
   return (
     <Modal
       visible={visivel}
@@ -26,8 +33,8 @@ export function ModalBase({ visivel, aoFechar, children }) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         accessibilityViewIsModal
       >
-        <Pressable style={estilos.fundo} onPress={Keyboard.dismiss} accessible={false}>
-          <Pressable style={estilos.cartao} onPress={Keyboard.dismiss} accessible={false}>
+        <Pressable testID="fundo-do-modal" style={estilos.fundo} onPress={aoTocarNoFundo} accessible={false}>
+          <Pressable testID="cartao-do-modal" style={estilos.cartao} onPress={Keyboard.dismiss} accessible={false}>
             {children}
           </Pressable>
         </Pressable>
