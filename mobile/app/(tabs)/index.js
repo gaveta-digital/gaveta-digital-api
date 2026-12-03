@@ -93,11 +93,6 @@ export default function Comprovantes() {
   const temItensRef = useRef(false);
   temItensRef.current = comprovantes.length > 0;
 
-  // Mesma razão do filtrosAtuaisRef: permite reler "categorias ainda vazias"
-  // dentro de callbacks estáveis (useFocusEffect, aoAtualizar) sem quebrar a
-  // identidade dessas funções a cada carregamento de categorias.
-  const categoriasVaziasRef = useRef(true);
-  categoriasVaziasRef.current = categorias.length === 0;
 
   // Descarta respostas de requisições antigas (filtro/busca trocado enquanto
   // uma chamada anterior ainda estava no ar).
@@ -114,7 +109,11 @@ export default function Comprovantes() {
   const carregarCategorias = useCallback(async () => {
     try {
       const resposta = await categoriaService.listar();
-      setCategorias(Array.isArray(resposta.data) ? resposta.data : []);
+      const lista = Array.isArray(resposta.data) ? resposta.data : [];
+      setCategorias(lista);
+      // A categoria do filtro foi excluída em Categorias: volta para "Todos".
+      const filtroAtual = filtrosAtuaisRef.current.categoriaId;
+      if (filtroAtual && !lista.some((categoria) => categoria.id === filtroAtual)) setCategoriaId(null);
     } catch {
       // Filtro degrada para "Todas"; não bloqueia a lista de comprovantes.
     }
@@ -227,9 +226,9 @@ export default function Comprovantes() {
         primeiroFocoRef.current = false;
         return;
       }
-      // Tenta recarregar categorias só se o mapa ainda estiver vazio, para
-      // não refazer a chamada a cada foco quando ela já teve sucesso.
-      if (categoriasVaziasRef.current) carregarCategorias();
+      // Categorias também recarregam: dá para ter criado, renomeado ou excluído uma na aba
+      // Categorias, e os filtros e os nomes nos cartões precisam acompanhar.
+      carregarCategorias();
       carregarResumo();
       carregarPagina(1, { reiniciar: true });
     }, [carregarPagina, carregarResumo, carregarCategorias])
@@ -251,9 +250,7 @@ export default function Comprovantes() {
 
   const aoAtualizar = useCallback(() => {
     setAtualizando(true);
-    // Mesma regra do foco: só tenta categorias de novo se ainda não tiver
-    // conseguido carregá-las (critério 6).
-    if (categoriasVaziasRef.current) carregarCategorias();
+    carregarCategorias();
     carregarResumo();
     carregarPagina(1, { reiniciar: true });
   }, [carregarCategorias, carregarResumo, carregarPagina]);
