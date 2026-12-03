@@ -1,8 +1,15 @@
+<p>
+  <a href="https://github.com/gaveta-digital/gaveta-digital-api/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gaveta-digital/gaveta-digital-api/actions/workflows/ci.yml/badge.svg?branch=develop"></a>
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Expo" src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white">
+  <img alt="React Native" src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=flat-square&logo=react&logoColor=black">
+</p>
+
 ## Identificação da Equipe
 
-Disciplina: Programação para Dispositivos Móveis
-Período: 2026.2
-Projeto: Gaveta Digital
+**Disciplina:** Programação para Dispositivos Móveis<br>
+**Período:** 2026.2<br>
+**Projeto:** Gaveta Digital
 
 | Nome completo | Matrícula | Turma | Turno | GitHub |
 |---|---|---|---|---|
@@ -11,18 +18,6 @@ Projeto: Gaveta Digital
 | João Vitor Rodrigues | 567428 | T02A | Noite | [@Joao-Vitor-Rd](https://github.com/Joao-Vitor-Rd) |
 | Maria José Pinho Barros | 556324 | T02A | Noite | [@dev-mariab](https://github.com/dev-mariab) |
 | Radlei Eugenio Doroth | 568379 | [(T01A)](https://classroom.google.com/c/ODc1MTg5NDM5OTI5) | Tarde | [@radleidoroth](https://github.com/radleidoroth) |
-
-<p>
-  <a href="https://github.com/gaveta-digital/gaveta-digital-api/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/gaveta-digital/gaveta-digital-api/actions/workflows/ci.yml/badge.svg?branch=develop"></a>
-  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=nodedotjs&logoColor=white">
-  <img alt="Express" src="https://img.shields.io/badge/Express-4-000000?style=flat-square&logo=express&logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Sequelize-003B57?style=flat-square&logo=sqlite&logoColor=white">
-  <img alt="IA" src="https://img.shields.io/badge/IA-Groq-F55036?style=flat-square&logo=groq&logoColor=white">
-  <img alt="Expo" src="https://img.shields.io/badge/Expo-SDK%2058-000020?style=flat-square&logo=expo&logoColor=white">
-  <img alt="React Native" src="https://img.shields.io/badge/React%20Native-0.88-61DAFB?style=flat-square&logo=react&logoColor=black">
-  <img alt="Testes" src="https://img.shields.io/badge/Testes-Jest-C21325?style=flat-square&logo=jest&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white">
-</p>
 
 ### Sumário
 
